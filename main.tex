@@ -1,0 +1,954 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+    
+
+% abstract and introduction 
+% require that adversaries output "believable" databases
+% Show stronger laplace mechanism bounds
+% find generic dd mechanisms
+%% use data analyst to find theoretical maxima
+
+
+%contrived precision distributions
+%easier analysis
+%empirical analysis
+%guidelines for usage
+%theorem demonstrating contrived security over DP
+%given arbitrary eps, alpha, give a mechanism to achieve privacy
+
+%change notation to conditioning for P
+    
+\input{mam_macro.tex}
+
+
+    
+\begin{document}
+
+
+
+
+\title{Conference Paper Title*\\
+{\footnotesize \textsuperscript{*}Note: Sub-titles are not captured in Xplore and
+should not be used}
+\thanks{Identify applicable funding agency here. If none, delete this.}
+}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+}
+
+\maketitle
+
+\begin{abstract}
+This document is a model and instructions for \LaTeX.
+This and the IEEEtran.cls file define the components of your paper [title, text, heads, etc.]. *CRITICAL: Do Not Use Symbols, Special Characters, Footnotes, 
+or Math in Paper Title or Abstract.
+\end{abstract}
+
+\begin{IEEEkeywords}
+component, formatting, style, styling, insert
+\end{IEEEkeywords}
+
+\section{Introduction}
+This document is a model and instructions for \LaTeX.
+Please observe the conference page limits. 
+
+
+
+Data distinguishability explicitly models the adversary whereas differential privacy does not. This allows for the knowledge and abilities of the adversary to be modeled explicitly as well, potentially allowing us to weaken the adversary in a reasonable way as compared to differential privacy, thus giving a less strict definition of privacy. In particular, differential privacy implicitly gives its adversary complete prior knowledge of the database being attacked. Since in reality, no adversary will have such thorough knowledge of the data they are attacking, we can limit this prior knowledge to a more reasonable amount.
+
+
+\section{Introduction}
+
+\subsection{Statistical Tools}
+A discrete distribution in statistics is defined by its \pmf. The \pmf determines, for any given element of the distribution, how likely that element is to be sampled. So given $p:S\to R$ a \pmf, $p$ defines some distribution, and if $x$ is a random variable sampled from $p$, then it is the case that for all $s\in S,\,p(s)=\prob[x = s]$. By the definition of a distribution, it must always be the case that $\sum_{r\in R} p(r) = 1$. The relationship is so tight between a distribution and its \pmf that we will be using the two interchangeably for each other.
+
+$R$ is often called the support, or sample space of the distribution. If $R$ is infinite, then the properties described above still apply to the distribution, but only with a change to the appropriate notation. This is discussed further in \definitionref{def:ddexp}.
+
+When given 2 distributions with the same sample space, we often want to talk about how ``similar" the two distributions are to one another. We will see later that how similar 2 distributions are directly determines how likely one is to tell them apart. One of the most common metrics used to measure distribution similarity is aptly named statistical distance.
+
+\begin{definition}[Probability Measure Function]
+    Given $X\in R$ a random variable, $\forall S\in R$
+    $$\prob_X(S) = \prob[X\in S].$$
+\end{definition}
+    
+\begin{definition}[Statistical Distance]
+Given $X,Y\in R$ random variables, the statistical distance between $X$ and $Y$ is
+$$\statdist(X,Y) = \sup_{S\subseteq R}|\prob_X(S) - \prob_Y(S)|.$$
+\end{definition}
+
+Sometimes we may want to talk about only the contribution a subset of $R$ makes towards the statistical distance between two distributions.
+
+\begin{definition}[Conditional Statistical Distance]
+    Given $X,Y\in R$ random variables, $E\subseteq R$ an event,
+    \begin{flalign*}
+        \statdist_E(X,Y)
+        &= \sup_{S\subseteq E}2\frac{|\prob_X(S) - \prob_Y(S)|}{\prob_X(E) + \prob_Y(E)}.
+    \end{flalign*}
+\end{definition}
+
+\begin{lemma}
+    Given $X_0,X_1\in R$ random variables, $E\subseteq R$, $B\in\bits$ a uniform random bit,
+    \begin{flalign*}
+        &\statdist((B,X_B)|E,\,(B,X_{1-B})|E) = \statdist_E(X_0,X_1).
+    \end{flalign*}
+\end{lemma}
+
+\begin{proof}
+\begin{flalign*}
+    &\statdist((B,X_B)|E,(B,X_{1-B})|E) &\\
+    &= \sup_{S\subseteq \bits\times R}\left|\prob[(B, X_B)\in S|E] - \prob[(B, X_{1-B})\in S|E]\right| &\\
+    &= \sup_{S\subseteq \bits\times R}\left|\frac{\prob[(B, X_B)\in S\land X_B\in E]}{\prob[X_B\in E]} - \frac{\prob[(B, X_{1-B})\in S\land X_{1-B}\in E]}{\prob[X_{1-B}\in E]}\right| &\\
+    &= \sup_{S\subseteq \bits\times R}\frac{\left|\prob[(B, X_B)\in S\cap (\bits\times E)] - \prob[(B,X_{1-B})\in S\cap (\bits\times E)]\right|}{\frac{1}{2}\prob[X_0\in E] + \frac{1}{2}\prob[X_1\in E]} &\\
+    &= \sup_{S\subseteq \bits\times E}2\frac{\left|\prob[(B, X_B)\in S] - \prob[(B, X_{1-B})\in S]\right|}{\prob[X_0\in E] + \prob[X_1\in E]} &\\
+\end{flalign*}
+Let $S^*=\{(b,r)\in\bits\times E\,|\,P_{(B,X_B)}(b,r) > P_{(B,X_{1-B})}(b,r)\}$ be a set that maximizes the above.
+Let $S_0=\{r\in E\,|\,P_{X_0}(r) > P_{X_1}(r)\}\tand S_1=\{r\in E\,|\,P_{X_0}(r) < P_{X_1}(r)\}$.
+\begin{flalign*}
+    &\So \sup_{S\subseteq E}|\prob[X_0\in S] - \prob[X_1\in S]| &\\
+    &= \prob[X_0\in S_0] - \prob[X_1\in S_0] &\\
+    &= \prob[X_1\in S_1] - \prob[X_0\in S_1].
+\end{flalign*}
+Given $(b,r)\in \bits\times E$,
+\begin{flalign*}
+    (b,r)\in S^*
+    &\iff P_{(B,X_B)}(b,r) > P_{(B,X_{1-B})}(b,r) &\\
+    &\iff P_{X_b}(r) > P_{X_{1-b}}(r) &\\
+    &\iff r\in S_b.
+\end{flalign*}
+\begin{flalign*}
+    &\So \sup_{S\subseteq \bits\times E}\left|\prob[(B, X_B)\in S] - \prob[(B, X_{1-B})\in S]\right| &\\
+    &= \prob[(B, X_B)\in S^*] - \prob[(B, X_{1-B})\in S^*] &\\
+    &= \frac{1}{2}\prob[(0, X_0)\in S^*] + \frac{1}{2}\prob[(1, X_1)\in S^*] - \frac{1}{2}\prob[(0, X_1)\in S^*] - \frac{1}{2}\prob[(1, X_0)\in S^*] &\\
+    &= \frac{1}{2}(\prob[X_0\in S_0] - \prob[X_1\in S_0]) + \frac{1}{2}(\prob[X_1\in S_1] - \prob[X_0\in S_1]) &\\
+    &= \sup_{S\subseteq E}|\prob[X_0\in S] - \prob[X_1\in S]|.
+\end{flalign*}
+\end{proof}
+Other works sometimes define statistical distance as the maximum of differences, instead of as the sum of differences. It is important to note that we will always consider statistical distance to be the sum as above.
+
+If we have a sample space of $\R$ or $\Z$, then distributions can be interpreted geometrically as a positive curve with area $1$. In that case, if one takes 2 distributions and considers their curves simultaneously, statistical distance can be thought of as the area \emph{between} the 2 curves. Statistical distance is $0$ if the distributions are the same, and at most $2$ if they have no overlap whatsoever.
+
+To continue with the geometric interpretation of \pmf for a bit longer, the area underneath the curve of a distribution is often called the ``probability mass". In that sense statistical distance measures how little probability mass 2 distributions share. We will want to talk about subsets of the sample space, $R$, that contain at least $\alpha$ percentage of the probability mass of a distribution, so we give the following definition.
+
+\begin{definition}[Probability Mass of a Subset]
+    Given $X\in R$ a random variable, $\alpha\in[0,1]$, and $S\subseteq R$,
+    we say that $S$ has probability mass $\alpha$ \tiff $$\prob_{X}(S)=\alpha.$$
+\end{definition}
+
+We require that even if $\alpha = 0$, $S$ contains at least some of the probability mass of $p$. This is moreso to prevent unusual and uninteresting edge cases within some of the proofs and algorithms of this paper than anything else; Edge cases such as \algorithmref{alg:sddexp} never halting if $S$ contains no probability mass.
+
+Given a subset of the sample space, we will want to define a new distribution over only this subset that follows the previous distribution over the sample space. This essentially would force the probability of sampling anything outside of the subset to 0, letting us focus on just this subset.
+
+\begin{definition}[Conditioning on an Event]
+Given $X\in R$ a random variable, $E\subseteq R$,
+let $X|E$ be defined as a random variable with \pmf
+\begin{flalign*}
+    \prob_{X|E}(S)
+    &= \prob[X\in S\,|\,X\in E] &\\
+    &= \frac{\prob[X\in S\tand X\in E]}{\prob[X\in E]}.
+\end{flalign*}
+In this context we call $E$ an event, specifically the event that $X\in E$.
+\end{definition}
+
+It is possible in general to algorithmically sample from $\psample{p}{S}$ by repeatably sampling $x\iid p$ until $x\in S$. The final resulting value of $x$ will be a sample from $\psample{p}{S}$. For some choices of $p$, there may exist an even more efficient algorithm for sampling from $\psample{p}{S}$.
+
+We will also want to use what are called randomized functions. In addition to being notationally convenient, they also capture something fundamental to data privacy.
+
+\begin{definition}[Randomized Functions]
+$F:\dbu\to R$ is a randomized function \tiff for all $\db\in\dbu$, $F(\db)$ defines a random variable from some distribution over $R$.
+\end{definition}
+
+Note that for any 2 unique inputs, $\db^0,\db^1\in\dbu$, $F(\db^0)\tand F(\db^1)$ do not necessarily have the same distribution. A randomized function can be thought of as an algorithm which can sample random values during its runtime, or as a normal function that takes as input a random variable in addition to the normal inputs of the randomized function.
+
+
+% \begin{lemma}\label{thm:disteqmax}
+%     Given $R$ a countable set, $X,Y\in R$ random variables, $E\subseteq R$,
+%     $$\statdist_E(X,Y) = \frac{1}{2}\sum_{r\in E}\frac{|\prob_{X}(r) - \prob_{Y}(r)|}{\prob_{X}(E)+\prob_{Y}(E)}.$$
+% \end{lemma}
+
+% \begin{proof}
+%     Let $S^0=\{r\in E\,|\,\prob_{X}(r) > \prob_{Y}(r)\}$ \tand $S^1=E\setminus S^0$.
+
+%     Allow that $\sup_{S\subseteq E}|\prob_{X}(S) - \prob_{Y}(S)| = \prob_{X}(S^0) - \prob_{Y}(S^0).$
+%     So by symmetry, $\sup_{S\subseteq E}|\prob_{X}(S) - \prob_{Y}(S)| = \prob_{Y}(S^1) - \prob_{X}(S^1)$ as well.
+% \begin{flalign*}
+%     &\So \sum_{r\in E}\frac{|\prob_{X}(\{r\}) - \prob_{Y}(\{r\})|}{\prob_{X}(E)+\prob_{Y}(E)} &\\
+%     &= \frac{\prob_{X}(S^0) - \prob_{Y}(S^0) + \prob_{Y}(S^1) - \prob_{X}(S^1)}{\prob_{X}(E)+\prob_{Y}(E)} &\\
+%     &= \frac{2\sup_{S\subseteq E}|\prob_{X}(S) - \prob_{Y}(S)|}{\prob_{X}(E)+\prob_{Y}(E)} &\\
+%     &= 2\statdist_E(X,Y).
+% \end{flalign*}
+% \end{proof}
+
+\begin{lemma}\label{thm:disteqmax}
+    Given $X,Y\in R$ random variables, $E\subseteq R$, let $S^0=\{r\in E\,|\,\prob_{X}(r) > \prob_{Y}(r)\}$ \tand $S^1=\{r\in E\,|\,\prob_{X}(r) < \prob_{Y}(r)\}$.
+    $$\statdist_E(X,Y) = 2\frac{\prob_{X}(S^0) + \prob_{Y}(S^1)}{\prob_{X}(E)+\prob_{Y}(E)} - 1.$$
+\end{lemma}
+
+\begin{proof}
+    Allow that $\sup_{S\subseteq E}|\prob_{X}(S) - \prob_{Y}(S)| = \prob_{X}(S^0) - \prob_{Y}(S^0).$
+    So by symmetry, $\sup_{S\subseteq E}|\prob_{X}(S) - \prob_{Y}(S)| = \prob_{Y}(S^1) - \prob_{X}(S^1)$ as well.
+\begin{flalign*}
+    &2\frac{\prob_{X}(S^0) + \prob_{Y}(S^1)}{\prob_{X}(E)+\prob_{Y}(E)} - 1 &\\
+    &= \frac{2\prob_{X}(S^0) + 2\prob_{Y}(S^1) - \prob_{X}(E)-\prob_{Y}(E)}{\prob_{X}(E)+\prob_{Y}(E)} &\\
+    &= \frac{\prob_{X}(S^0) - \prob_{X}(E\setminus S^0) + \prob_{Y}(S^1)-\prob_{Y}(E\setminus S^1)}{\prob_{X}(E)+\prob_{Y}(E)} &\\
+    &= \frac{\prob_{X}(S^0) - \prob_{Y}(S^0) + \prob_{Y}(S^1) - \prob_{X}(S^1)}{\prob_{X}(E)+\prob_{Y}(E)} &\\
+    &= \sup_{S\subseteq E}2\frac{\prob_{X}(S) - \prob_{Y}(S)}{\prob_{X}(E) + \prob_{Y}(E)}&\\
+    &= \statdist_E(X,Y).
+\end{flalign*}
+\end{proof}
+
+
+\subsection{Background}
+
+We now have the statistical tools we will need to define data distinguishability. However, before we can define a notion of privacy, we first need a definition of the kind of data we intend to keep private. Suppose we have data that must be kept private. A set $\dbu$ is a data universe if it contains all of the possible values of that private data. In other words, every element of $\dbu$ is possible data. What counts as ``possible data" can vary application to application. For example, in the database setting, possible data can be represented as any ordered set of $n$ entries, each entry holding information about an individual in the database. If this information stored in the form of a real number, then data is a vector of size $n$, and so $\dbu=\R^n$.
+
+The database setting described above is one of the primary focuses of this paper. In this setting we assume there exists some database under the control of a trustworthy database curator. The database contains $n$ entries, each holding information of an individual that must be kept ``private" from everyone other than the curator. In this setting, each element of $\dbu$ can be considered a unique database, and $\dbu$ can be considered the universe of possible databases. We define the binary relation ``neighbors" on $\dbu$ such that two databases $\db,\db'\in\dbu$ are considered neighbors \tiff they differ by at most one entry.
+
+One of the most well known definitions of privacy in the database setting is differential privacy \cite{?}.
+
+\begin{definition}[$(\eps,\delta)$ differential privacy]\label{def:dp}
+Given $F:\dbu\to R$ a randomized function, $F$ is $(\eps,\delta)$-differentially private \tiff $\forall\db^0,\db^1\in\dbu\suchthat\db^0\tand\db^1\text{ are neighbors},\,\forall S\subseteq R$, 
+$$\prob[F(\db^0) \in S]\leq e^{\eps}\prob[F(\db^1) \in S] + \delta.$$
+\end{definition}
+
+\subsection{Data Distinguishability}
+It is important to note that data distinguishability is not particular to the database setting. Data distinguishability is agnostic to the contents of $\dbu$, the database universe, as well as to what properties of the data that must be kept private. The database setting will simply be the easiest point of comparison to prior work in the field of privacy.
+
+Data distinguishability is defined as a security experiment. This means we have some abstract algorithm, called the experiment (sometimes called a game), that tests the ability of some other algorithm, called the adversary, to break security. In this case since we wish to protect data privacy, our experiment will be testing the ability of an adversary to breach privacy.
+
+The idea to use a security experiment to define privacy is not new. Notably, our data distinguishability experiment was inspired by one such experiment from Yeom et.~al. \cite{overfitting paper idk how to set up latex citations} Their experiment was designed primarily to capture a specific kind of privacy-breaching attack, called a membership inference attack. Our experiment expands upon the ideas within this paper,  broadening the scope of the kinds of attacks the experiment captures. This is primarily accomplished by giving the adversary direct control over what data they must attack, as compared to the Yeom et.~al.~experiment where the data is randomly selected for the adversary.
+
+Since just giving the adversary unrestricted access to the data we are trying to protect is clearly a breach in privacy, we need some way to restrict access. The method we use to do this comes straight from differential privacy \cite{help}. We define a randomized function, sometimes called a query, that takes as input the data, and outputs some kind of response. Only the response is given to the adversary, and any information the adversary wishes to gain about the data they are attacking must come from the response. 
+
+It is important to note that the response from the function could be anything: a number, a vector, a modified copy of the data, or even another function. We want to find functions that output responses which, when given to an adversary, do not allow them to breach privacy with high probability. What this means formally is given below.
+
+\subsection{Data Distinguishability}
+It is important to note that data distinguishability is not particular to the database setting. Data distinguishability is agnostic to the contents of $\dbu$, the database universe, as well as to what properties of the data that must be kept private. The database setting will simply be the easiest point of comparison to prior work in the field of privacy.
+
+Data distinguishability is defined as a security experiment. This means we have some abstract algorithm, called the experiment (sometimes called a game), that tests the ability of some other algorithm, called the adversary, to break security. In this case since we wish to protect data privacy, our experiment will be testing the ability of an adversary to breach privacy.
+
+The idea to use a security experiment to define privacy is not new. Notably, our data distinguishability experiment was inspired by one such experiment from Yeom et.~al. \cite{overfitting paper idk how to set up latex citations} Their experiment was designed primarily to capture a specific kind of privacy-breaching attack, called a membership inference attack. Our experiment expands upon the ideas within this paper,  broadening the scope of the kinds of attacks the experiment captures. This is primarily accomplished by giving the adversary direct control over what data they must attack, as compared to the Yeom et.~al.~experiment where the data is randomly selected for the adversary.
+
+Since just giving the adversary unrestricted access to the data we are trying to protect is clearly a breach in privacy, we need some way to restrict access. The method we use to do this comes straight from differential privacy \cite{help}. We define a randomized function, sometimes called a query, that takes as input the data, and outputs some kind of response. Only the response is given to the adversary, and any information the adversary wishes to gain about the data they are attacking must come from the response. 
+
+It is important to note that the response from the function could be anything: a number, a vector, a modified copy of the data, or even another function. We want to find functions that output responses which, when given to an adversary, do not allow them to breach privacy with high probability. What this means formally is given below.
+
+\begin{definition}[Data Distinguishability Experiment, \expment]\label{def:ddexp}
+The data distinguishability experiment, \algorithmref{alg:ddexp}, is a theoretical algorithm that tests the effectiveness of an adversary against the privacy of a particular randomized function, $F:\dbu\to R$. This experiment takes 3 inputs. First is an adversary, $\A$, defined below. Second is some randomized function $F:\dbu\to R$, which will henceforth be named the \ddfunc. And third is a number $\alpha$ from the interval $[0,1]$ (inclusive). The experiment outputs 1 if the adversary succeeds at breaching privacy, and 0 if not.
+
+For this experiment, and indeed for the rest of the paper, it will be very common to be given a \ddfunc $F:\dbu\to R$, and two sets of data, $\db^0\tand\db^1$, and compare the probabilities $\prob[F(\db^0)=r], \prob[F(\db^1)=r]$ at some $r\in R$. Since $F$ is a randomized function, $F(\db^0)$ defines a distribution over $R$, and $F(\db^1)$ defines another distribution over $R$. So $\prob[F(\db^0)=r]\tand\prob[F(\db^1)=r]$ are the \pmf of those respective distributions. For the rest of the paper, define $$p_b(r)=\prob[F(\db^b)=r].$$
+
+Throughout this paper we will also be using notation which is consistent with $R$, the \ddfunc output set, being of finite size. However, this is only for notational convenience. All of our definitions and proofs apply in the case where $R$ is infinite simply by taking the limit, or by replacing the existing finite notation with the appropriate infinite version. Such as replacing summation with integration; So $\sum_{r\in R}X$ becomes $\int_{r\in R}Xdr$.
+
+The adversary consists of two independent algorithms which we will call ``stages",  $\A_1,\A_2$. Stage 1, $\A_1$, produces as output two pieces of data $\db^0,\db^1\in\dbu$, a set $E\subseteq_{\alpha,\frac{1}{2}p_0 + \frac{1}{2}p_1}R$, as well as a tape, a.k.a.~an arbitrarily long bitstring, $t\in\{0,1\}^*$. Stage 2,  $\A_2$, takes as input $s\in E$ and the tape $t$ from the previous stage. It produces as output a ``guess" bit, $b'$. The adversary is considered successful if the guess bit $b'$ is equal to the random bit, $b$.
+
+The tape, $t$, is usually irrelevant. It simply formalizes the communication of information from stage 1 of the adversary to stage 2, so that the adversary can be stateful. One can choose to omit the tape and simply define the adversary to be state-retaining between stage 1 and stage 2. Most adversaries will want to communicate their choice of data $\db^0,\db^1$ from stage 1 to stage 2.
+
+\begin{algorithm}[h!]
+\caption{Data Distinguishability Experiment:\\ Given $\A = (\A_1,\A_2)$ an adversary, $F:\dbu\to R$ the \ddfunc, $\alpha\in[0, 1],$ let \expment be the following algorithm,}\label{alg:ddexp}
+\begin{algorithmic}[1]
+    \REQUIRE $\expment(\A,F,\alpha)$
+    \STATE $(\db^0,\db^1, E, t)\uniform \A_1(\alpha)$
+    \STATE \textbf{Define} $B\in \bits$ a uniform random variable
+    \STATE $(b,r) \uniform (B, F(\db^B))\,|\,E$
+    \STATE $b'\uniform\A_2(r, t)$
+    \OUTPUT $\ind[b'=b]$
+\end{algorithmic}
+\end{algorithm}
+
+\end{definition}
+
+
+It may seem non-trivial to define the distribution $p(b, r)$ for the sake of sampling from distribution $\psample{p}{\{0,1\}\times S}$. However, using the algorithm stated earlier, this process can be performed with repeated sampling from $F$, see \algorithmref{alg:sddexp}. For certain choices of $F$, it is possible to make sampling from $\psample{p}{\{0,1\}\times S}$ more efficient than \algorithmref{alg:sddexp}.
+
+\begin{algorithm}[h!]
+\caption{Simplified Data Distinguishability Experiment: We claim that this algorithm is identical to \algorithmref{alg:ddexp} in all but runtime.\\ Given $\A = (\A_1,\A_2)$ an adversary, $F:\dbu\to R$ the \ddfunc, $\alpha\in[0, 1],$ let \expment be the following algorithm,}\label{alg:sddexp}
+\begin{algorithmic}[1]
+\REQUIRE $\expment(\A,F,\alpha)$
+\STATE $(\db^0,\db^1, E, t)\uniform \A_1(\alpha)$
+\STATE $b\uniform \{0,1\}$
+\STATE $r \uniform F(\db^b)$
+\WHILE{$r\notin E$}
+\STATE $b\uniform \{0,1\}$
+\STATE $r \uniform F(\db^b)$
+\ENDWHILE
+\ENSURE $\ind[\A_2(r, t)=b]$
+\end{algorithmic}
+\end{algorithm}
+
+Notice how much \algorithmref{alg:sddexp} can be simplified in the case where $\alpha=1$. The loop is no longer required, and indeed the set $S$ from the adversary can be completely ignored by the experiment.
+
+Finally, we need a measurement of how well a particular adversary does at a the experiment. The standard convention for security experiments in cryptography is to define this measure as the probability the adversary succeeds in the game \cite{aaaaa}. Adversaries that are more likely to succeed therefore are considered to perform well, and adversaries who can't perform better than randomly guessing $b$ are considered to perform poorly.
+
+\begin{definition}[Adversarial Advantage]
+The adversarial advantage of an adversary, $\A$, at \expment is
+$$\advantage(\A,F,\alpha)=2\prob[\expment(\A,F,\alpha) = 1] - 1.$$
+\end{definition}
+
+This probability, called advantage, is normalized to the range $[-1,1]$. That way, adversaries that are guaranteed to succeed at the experiment have advantage $1$, adversaries that succeed only half of the time have advantage $0$, and adversaries who are guaranteed to fail have advantage $-1$. It is generally the case that if one finds an adversary that has negative advantage, one can simply create a new adversary that flips the guess of the negative advantage adversary to get positive advantage. Therefore negative advantage adversaries can be thought of as actually performing well at the experiment. For this reason, we will only ever focus on the advantage range $0$ to $1$.
+
+The general goal with data distinguishability is to find \ddfuncs for which all adversaries have advantage close to $0$ when being tested in the experiment.
+
+
+It may seem non-trivial to define the distribution $p(b, r)$ for the sake of sampling from distribution $\psample{p}{\{0,1\}\times S}$. However, using the algorithm stated earlier, this process can be performed with repeated sampling from $F$, see \algorithmref{alg:sddexp}. For certain choices of $F$, it is possible to make sampling from $\psample{p}{\{0,1\}\times S}$ more efficient than \algorithmref{alg:sddexp}.
+
+Notice how much \algorithmref{alg:sddexp} can be simplified in the case where $\alpha=1$. The loop is no longer required, and indeed the set $S$ from the adversary can be completely ignored by the experiment.
+
+The general goal with data distinguishability is to find \ddfuncs for which all adversaries have advantage close to $0$ when being tested in the experiment.
+
+\subsection{The Database Adversary}
+As mentioned before, we will be focusing on the database setting for this paper, where the data we intend to keep private is entries in a large database. Each entry in the database contains the private information of a single individual person. These could be medical records, grades, search history, etc. The data universe consists of all possible databases, as in all possible ordered sets of entries. Each database contains a finite number of entries, $n$, which means if each entry is a real number, then a database is a $n$-length vector. In the database setting we assume that there exists some database of interest under the control of a trustworthy database curator. Every entry of the database much be kept ``private and confidential" from everyone other than the database curator. The goal of privacy researchers in this setting is to define ``private and confidential".
+
+Differential privacy is one such definition, \definitionref{def:dp}. It's major insight is to quantify over all possible pairs of neighboring databases, and require that the \pmf of the output are within a factor of $e^\eps$ plus $\delta$ from each other.
+
+In the current definition of data distinguisability, the adversary can choose any pair of databases, $\db^0,\db^1$, it wants, not just neighboring databases. However, by giving the adversary that much power, very little information at all can be revealed by the \ddfunc, $F$, about the database. For this reason we want to place restrictions on how much $\db^0\tand\db^1$ can differ by. It turns out that the information  that data distinguishability keeps private is only exactly what information we allow the adversary to change between $\db^0\tand\db^1$. For that reason, we will almost always require that $\db^0\tand\db^1$ are neighboring databases.
+
+Instead of rewriting the definition of data distinguisability with this restriction fixed, a common convention in cryptography is to simply define an ``adversary class", a set of adversaries that strictly follow this restriction\cite{?}. The database adversary class is the set of data distinguishability adversaries that only ever output neighboring databases. Every member of this class is a database adversary. It is worth noting that since the size of $\db^0\tand\db^1$ can never differ, we are not keeping the size of the database private.
+
+This will not be the only adversary class this paper defines, but it is such an essential one that it needed to be defined early.
+
+\subsection{Interpretation of Data Distinguishability}
+
+There are a few ways to interpret data distinguishability, each providing a different perspective. We will be presenting a couple of these perspectives in the form of formal definitions, and in a later section prove them all equivalent to data distinguishability. 
+
+First we will present an adaptation of data distinguishability under the real-ideal paradigm. The real-ideal paradigm is a method for creating definitions of security in a variety of cryptographic settings\cite{?}. The paradigm asks the cryptographer to define formally some ``ideal" world, where security is granted to the cryptographer as a given. Some versions of an ideal world assume that in this ideal world there exists a completely trustworthy third party, or an untamperable communication network that can be used. Then a ``real" world is defined, one that does not assume that any of those constructs exist, but instead cryptography is used to emulate those constructs. It is said that we can consider the cryptography in the real world secure if there does not exist a ``practical" adversary (sometimes called a distinguisher) that can tell apart the real world from the ideal world. The meaning of ``practical" varies by application, but it generally means efficiently computable and succeeds at distinguishing with high probability.
+
+For real-ideal data distinguishability, our ideal world is one in which an individual's private data is not used in the first place to calculate the \ddfunc, while the real world is one in which their data is used.
+
+\begin{definition}[Real-Ideal Data Distinguishability]
+Real-Ideal Data Distinguishability tests the effectiveness of an adversary against the privacy of a particular randomized function, $F:\dbu\to R$. However, this time the experiment takes place in 2, separate parts, instead of 1. These two parts being the real world and ideal world respectively. In the real world, we suppose that there exists some database of interest, $\db\in\dbu$, which contains the private data of $n$ individuals. In the real world we want to release information about this database to potentially untrustworthy parties, this information being represented by the output of $F(\db)$. For every individual, $i\in\range{1}{n}$, we want to provide privacy, a guarantee that the contents of their data will not be revealed as a result of $F(\db)$ being released. Privacy is often something defined on the level of individuals; For example, if our function $F(\db)$ outputs the contents of entry $i$ and nothing else, we often would say that the privacy of individual $i$ has been breached, but everyone else's data has been kept private. To that end, we are going to define an ideal world for every individual in the database; For every individual, $i\in\range{1}{n}$, define database $\db'$, a copy of $\db$ except with entry $i$ removed and replaced with arbitrary data. The ideal world for individual $i$ is that $\db'$ is used instead of $\db$ when computing $F$. In this ideal world, it is impossible for the private data of individual $i$ to be revealed as a result of releasing $F(\db')$, since $\db'$ does not contain the data of individual $i$!
+
+The adversary to real-ideal D.D.~is very similar is that of D.D. The goal now for the adversary is to output 0 if it thinks it is in the real world, and 1 if it thinks it is in the ideal world. The adversary again consists of two independent algorithms $\A_1,\A_2$. The only difference in input and output is stage 1. $A_1$ instead of outputting 2 databases, now takes as input 2 databases. This is specifically to model the prior knowledge of the adversary; Most adversaries will know quite a bit about the data they are attacking. Indeed well known in privacy research are cross-silo attacks \cite{?}, where publicly available data about individuals is used as prior knowledge, and cross referenced with ``anonymized" data being attacked to find commonalities and de-anonymize the dataset. By giving our theoretical adversary direct access to the data they will be attacking, we are providing privacy against prior knowledge up to and including complete knowledge of the entire database.
+
+\begin{algorithm}[h!]
+\caption{Real World of Data Distinguishability:\\ Given $\A = (\A_1,\A_2)$ an adversary, $F:\dbu\to R$ the \ddfunc, $\alpha\in[0, 1]$, $\db^0\in\dbu$ the real database, $\db^1\in\dbu$ the ideal database, let \algn{REAL} be the following algorithm,}
+\begin{algorithmic}[1]
+    \REQUIRE $\algn{REAL}(\A,F,\alpha,\db^0,\db^1)$
+    \STATE $(E,t)\gets \A_1(\db^0,\db^1,\alpha)$
+    \STATE $r \uniform F(\db^0)\,|\,E$
+    \ENSURE $\ind[\A_2(r,t)=0]$
+\end{algorithmic}
+\end{algorithm}
+
+
+\begin{algorithm}[h!]
+\caption{Ideal World of Data Distinguishability\\ Given $\A = (\A_1,\A_2)$ an adversary, $F:\dbu\to R$ the \ddfunc, $\alpha\in[0, 1]$, $\db^0\in\dbu$ the real database, $\db^1\in\dbu$ the ideal database, let \algn{IDEAL} be the following algorithm,}
+\begin{algorithmic}[1]
+    \REQUIRE $\algn{IDEAL}(\A,F,\alpha,\db^0,\db^1)$
+    \STATE $(E,t)\gets \A_1(\db^0,\db^1,\alpha)$
+    \STATE $r \uniform F(\db^1)\,|\,E$
+    \ENSURE $\ind[\A_2(r,t)=1]$
+\end{algorithmic}
+\end{algorithm}
+
+\end{definition}
+
+This definition may be giving the adversary far more power in the form of prior knowledge than is practical. One might rightly ask why an adversary who has complete knowledge of a database would even bother with a privacy attack against that database. One can limit the prior knowledge of the adversary in our experiment by restricting the input data to $\A_1$. However, giving the adversary complete knowledge will simplify analysis and lead to an interesting equivalence with differential privacy.
+
+Generally in the real-ideal paradigm, adversarial advantage is defined as the difference between success in the real world and success in the ideal world\cite{?}. However, our definition gives a unique ideal world for each individual within the database. So we have a number of ideal worlds equal to the size of the database. We will want to define advantage as the maximum difference between success in the real world and success in any of the ideal worlds.
+
+\begin{definition}[Local Real-Ideal D.D.~Advantage]
+Given $F:\dbu\to R$ a randomized function, $\db\in\dbu$ the database of interest, given $A$ a Real-Ideal D.D.~adversary,
+\begin{flalign*}
+&\advantage^{\,\text{local-real-ideal}}(A,F,\db) &\\
+&= \max_{\db'\in\dbu}(\prob[\algn{REAL}(A,F,\db,\db') = 1] &\\
+&\indent\indent- \prob[\algn{IDEAL}(A,F,\db,\db') = 1]),
+\end{flalign*}
+where $\db'$ must be a copy of $\db$ with at most one entry replaced.
+\end{definition}
+
+It is worth noticing that we have defined privacy in terms of a particular database of interest, as opposed to all databases. This is generally referred to in privacy research as local privacy \cite{?}. Local privacy is not ideal for most settings; any privacy guarantees within this setting are highly conditional on the exact contents of the database they where proven for. Change the database, and the privacy guarantees change. To avoid these issues, we can simply define a different kind of advantage, ``global" advantage, which will be the maximum local advantage for all database of interest.
+
+\begin{flalign*}
+&\advantage^{\text{Real-ideal}}(A,F) &\\
+&= \max_{\db\in\dbu}\left(\advantage^{\,\text{local-real-ideal}}(A,F,\db)\right).
+\end{flalign*}
+The above simplifies to the following:
+
+\begin{definition}[Global Real-Ideal D.D.~Advantage]
+Given $F:\dbu\to R$ a randomized function, $A$ a Real-Ideal D.D.~adversary,
+\begin{flalign*}
+&\advantage^{\text{Real-ideal}}(A,F) &\\
+&= \max_{\db,\db'\in\dbu}(\prob[\algn{REAL}(A,F,\db,\db') = 1] &\\
+&\indent\indent- \prob[\algn{IDEAL}(A,F,\db,\db') = 1]),
+\end{flalign*}
+where $\db',\db$ are neighbors.
+\end{definition}
+
+The prior 2 definitions of data distinguishability involved a lot of cryptographic constructs and paradigms. For a change in perspective we offer another definition of data distinguishability, this time stated in terms of a statistical equation. This definition intentionally follows the format of the definition of differential privacy.
+
+The idea behind this definition is that if the output distribution between $F$ run on 2 neighboring databases is similar enough, then any adversary looking at a single output from $F$ will not be able to tell which neighboring database produced that output. Whereas differential privacy uses something called KL-divergence \cite{?} to define ``similar enough", we use here statistical distance.
+
+\begin{definition}[$(\eps,\alpha)$-Data Indistinguishable]\label{def:indist}
+Given $F:\dbu\to R$ a randomized function, $F$ is $(\eps,\alpha)$-data indistinguishable \tiff $\forall\db^0,\db^1\in\dbu\suchthat\db^0\tand\db^1\text{ are neighbors},\,\forall E\subseteq_{\alpha,p_0 + p_1} R$, 
+$$\frac{1}{2}\statdist_E\left(F(\db^0),\, F(\db^1)\right)\leq \eps.$$
+\end{definition}
+
+\theoremref{thm:indisteq}, will show that $(\eps,\alpha)$-data indistinguishable is equivalent to data distinguishability. However, before that theorem can be proven we will need a universal bound on adversarial advantage in data distinguisability. This will take the form of the optimal adversary, presented in the following section.
+
+
+
+
+
+
+\section{The Optimal D.D.~Adversary}
+
+It is possible to define a single adversary which will perform as well as any other adversary at the D.D.~experiment. This adversary is aptly named the optimal adversary, $\optimal=(\optimal_1,\optimal_2)$, and is defined in \algorithmref{alg:optimal1} and \algorithmref{alg:optimal2}.
+
+\begin{algorithm}[h!]
+\caption{Stage 1 of the Optimal Adversary for $F$:\\
+Given $\alpha\in[0,1]$ from \algorithmref{alg:ddexp}, let $\optimal_1$ be the following algorithm,}
+\begin{algorithmic}[1]\label{alg:optimal1}
+    \REQUIRE $\optimal_1(\alpha)$
+    \STATE \textbf{Define} $B\in \bits$ a uniform random variable
+    \STATE \begin{flalign*}
+        \db^0,\db^1,E\gets &\argmax_{\db^0,\db^1\in\dbu,E\subseteq R} \statdist_E\big{(}F(\db^0),\,F(\db^1)\big{)}&\\
+        &\text{subject to } \prob_{F(\db^B)}(E)\geq \alpha
+    \end{flalign*}
+    \ENSURE $\db^0,\db^1, E, (\db^0,\db^1)$
+\end{algorithmic}
+\end{algorithm}
+
+The first stage of the optimal adversary, $\optimal_1$, is assumed to know the \pmf of $F$. It finds outputs $\db^0,\db^1,S$ that maximize what will turn out to be the advantage of the second stage.
+
+\begin{algorithm}[h!]
+\caption{Stage 2 of the Optimal Adversary for $F$:\\
+Given $s\in R$ from \algorithmref{alg:ddexp}, $t=(\db^0,\db^1)$ from \algorithmref{alg:optimal1}, let $\optimal_2$ be the following algorithm,}
+\begin{algorithmic}[1]\label{alg:optimal2}
+\REQUIRE $\optimal_2(r,(\db^0,\db^1))$
+\ENSURE $\ind\left[\prob_{F(\db^0)}(r) < \prob_{F(\db^1)}(r)\right]$
+\end{algorithmic}
+\end{algorithm}
+
+The second stage of the optimal adversary, $\optimal_2$, also is assumed to know the \pmf of $F$ on inputs $\db^0\tand\db^1$. $\optimal_2$ will simply always output a bit corresponding to which data, $\db^0\tor\db^1$, was more likely to produce the given $s$ according to the \pmf of $F$.
+
+The assumption that the adversary knows the \pmf of $F$ is not particularly hard to fulfil, most privacy mechanisms will use randomness with well known closed form \pmf. Such as Laplacian or Guassian noise\cite{?}. Even if for whatever reason this is not the case, an adversary can simply, although not efficiently, calculate $F$ on $\db^0\tand\db^1$ an arbitrary number of times, approximating the \pmf of $F$ with arbitrarily high accuracy.
+
+Due primarily to the $\argmax$ of $\optimal_1$, the optimal adversary is not necessarily efficiently computable. In order to be efficiently computable, the optimal adversary must have a method of efficiently finding the correct choice of $\db^0,\db^1$ and $S$, as well as a way to efficiently compute the answer to $p_0(s) > p_1(s)$. There are \ddfuncs that have algorithms available that efficiently compute these values, we characterize some of these in later sections.
+
+Statistical distance can sometimes be difficult to work with due to absolute values resisting simplification. For that reason we will be making heavy use of the following lemma, that the statistical distance of 2 \pmf is equal to the normalized maximum between those \pmf.
+
+
+Before we can show that the optimal adversary has the highest possible advantage at the D.D.~experiment, we must establish what its advantage actually is.
+
+\begin{theorem}\label{thm:advofoptimal}
+    Adversary $\optimal=(\optimal_1,\optimal_2)$ has advantage
+    \begin{flalign*}
+        \advantage(\optimal,F,\alpha) = &\max_{\db^0,\db^1\in\dbu,\, E\subseteq R}\statdist_E(F(\db^0),F(\db^1)) &\\
+        &\text{subject to } \prob_{F(\db^B)}(E)\geq \alpha.
+    \end{flalign*}
+\end{theorem}
+
+\begin{proof}
+Given $\db^0, \db^1\in\dbu, E\subseteq R$, let $B\in\bits$ be a uniform random variable.\\
+\\
+Let $S^0=\{r\in E\,|\,\prob_{X^0}(r) > \prob_{X^1}(r)\} \tand S^1=\{r\in E\,|\,\prob_{X^0}(r) < \prob_{X^1}(r)\}$.
+We will first determine the advantage of just $\optimal_2$. Let $t=(\db^0,\db^1)$.
+\begin{flalign*}
+    & \prob[\optimal_2(F(\db^B)|E, t)=B]&\\
+    &= \sum_{r\in R}\sum_{b\in\{0,1\}}\prob[(B,F(\db^B)) = (b,r)\,|\,E]\cdot\prob[\optimal_2(r, t)=b]\\
+    &= \sum_{r\in E}\sum_{b\in\{0,1\}}\frac{\prob[(B,F(\db^B)) = (b,r)]}{\prob[F(\db^B)\in E]}\cdot\prob[\optimal_2(r, t)=b]\\
+    &= \sum_{r\in E}\sum_{b\in\{0,1\}}\frac{\prob_{F(\db^b)}(\{r\})}{\prob_{F(\db^0)}(E)+\prob_{F(\db^1)}(E)}\cdot &\\
+    &\qquad\quad\ind\left[\prob_{F(\db^{b-1})}(\{r\}) < \prob_{F(\db^b)}(\{r\})\right] &\\
+    &= \sum_{r\in E}\max_{b\in\{0,1\}}\frac{\prob_{F(\db^b)}(\{r\})}{\prob_{F(\db^0)}(E)+\prob_{F(\db^1)}(E)}&\\
+    &= \frac{\prob_{F(\db^0)}(S^0) + \prob_{F(\db^1)}(S^1)}{\prob_{F(\db^0)}(E)+\prob_{F(\db^1)}(E)} &\\
+    &= \frac{1}{2}\statdist_E(F(\db^0),F(\db^1)) + \frac{1}{2}.
+\end{flalign*}
+Thus by \lemmaref{thm:disteqmax}, $\optimal_2$ has advantage $\statdist_E(F(\db^0),F(\db^1))$.
+We then must show that $\optimal_1$ outputs values for $\db^0, \db^1, E$ that maximize the advantage of $\optimal_2$. Since $\optimal_1$ is outputting the $\argmax$ of the advantage of $\optimal_2$, this is the case.
+\end{proof}
+
+We then must show that this advantage is the maximum possible advantage of all D.D.~adversaries.
+
+\begin{lemma}\label{thm:advbound}
+For all adversaries \A,
+\begin{flalign*}
+    \advantage(\A,F,\alpha) \leq &\max_{\db^0,\db^1\in\dbu,\, E\subseteq R}\statdist_E(F(\db^0),F(\db^1)) &\\
+    &\text{subject to } \prob_{F(\db^B)}(E)\geq \alpha.
+\end{flalign*}
+\end{lemma}
+
+\begin{proof}
+Given \A an adversary,
+\begin{flalign*}
+    &\prob[\expment(\A,F,\alpha)=1] &\\
+    &= \sum_{\db^0,\db^1\in \dbu}\sum_{E\subseteq R}\prob[\A_1(\alpha) = (\db^0,\db^1,E,t)]\,\cdot &\\
+    &\indent\indent \sum_{r\in R}\sum_{b\in\{0,1\}}\prob[(B,F(\db^B)) = (b,r)\,|\,E]\,\prob[\A_2(r, t)=b] &\\
+    &\leq \max_{\db^0,\db^1\in \dbu,\,E\subseteq R}\sum_{r\in R}\sum_{b\in\{0,1\}}\prob[(B,F(\db^B)) = (b,r)\,|\,E]\,\cdot &\\
+    &\indent\indent \prob[\A_2(r, t)=b] &\\
+    &= \max_{\db^0,\db^1\in \dbu,\,E\subseteq R}\sum_{r\in E}\sum_{b\in\{0,1\}}\frac{\prob[(B,F(\db^B)) = (b,r)]}{\prob[F(\db^B)\in E]}\,\cdot &\\
+    &\indent\indent \prob[\A_2(r, t)=b] &\\
+    &= \max_{\db^0,\db^1\in \dbu,\,E\subseteq R}\sum_{r\in E}\sum_{b\in\{0,1\}}\frac{\prob_{F(\db^b)}(\{r\})}{\prob_{F(\db^0)}(E) + \prob_{F(\db^1)}(E)}\,\cdot &\\
+    &\indent\indent \prob[\A_2(r, t)=b] &\\
+    &= \max_{\db^0,\db^1\in \dbu,\,E\subseteq R}\frac{\sum_{r\in E}\sum_{b\in\{0,1\}}\prob_{F(\db^b)}(\{r\})\prob[\A_2(r, t)=b]}{\prob_{F(\db^0)}(E) + \prob_{F(\db^1)}(E)} &\\
+    &\leq \max_{\db^0,\db^1\in \dbu,\,E\subseteq R}\frac{\sum_{r\in E}\max_{b\in\{0,1\}}\prob_{F(\db^b)}(\{r\})}{\prob_{F(\db^0)}(E) + \prob_{F(\db^1)}(E)} &\\
+    &= \max_{\db^0,\db^1\in \dbu,\,E\subseteq R}\frac{1}{2}\statdist_E(F(\db^0),F(\db^1)) + \frac{1}{2},
+\end{flalign*}
+where $E$ is subject to $\prob_{F(\db^B)}(E)\geq \alpha$.
+The last step follows from \lemmaref{thm:disteqmax}.
+\end{proof}
+
+Putting the previous 2 lemmas together, we get our proof of optimality for the optimal adversary.
+
+\begin{theorem}[Optimality]\label{thm:optimal}
+Adversary $\optimal=(\optimal_1,\optimal_2)$ has the maximum possible advantage in \expment.
+\end{theorem}
+
+\begin{proof}
+\theoremref{thm:advofoptimal} shows that \optimal has advantage exactly equal to the upper bound for advantage established in \lemmaref{thm:advbound}. Thus adversary \optimal has the maximum possible advantage in \expment.
+\end{proof}
+
+It is possible to eliminate the probability mass subset, $S$, and simplify the advantage of the optimal adversary further. A disadvantage of this is that the resulting bound is not tight for small $\alpha$.
+
+\begin{theorem}\label{thm:boundofoptimal}
+Adversary $\optimal=(\optimal_1,\optimal_2)$ has advantage
+\begin{flalign*}
+    \advantage(\optimal,F,\alpha)
+    &\leq \frac{1}{\alpha}\advantage(\optimal,F,1).
+\end{flalign*}
+\end{theorem}
+
+\begin{proof}
+\begin{flalign*}
+    &\advantage(\optimal,F,\alpha) &\\
+    &= \max_{\db^0,\db^1\in\dbu,\, E\subseteq R}\statdist_E(F(\db^0),F(\db^1)) &\\
+    &= \max_{\db^0,\db^1\in\dbu,\, E\subseteq R}\sup_{S\in E}\frac{|\prob_{F(\db^0)}(S)-\prob_{F(\db^1)}(S)|}{\prob_{F(\db^0)}(E)+\prob_{F(\db^1)}(E)} &\\
+    &\leq \max_{\db^0,\db^1\in\dbu,\, E\subseteq R}\sup_{S\in E}\frac{|\prob_{F(\db^0)}(S)-\prob_{F(\db^1)}(S)|}{\alpha} &\\
+    &\leq \max_{\db^0,\db^1\in\dbu,\, E\subseteq R}\frac{1}{\alpha}\sup_{S\in R}|\prob_{F(\db^0)}(S)-\prob_{F(\db^1)}(S)| &\\
+    &= \max_{\db^0,\db^1\in\dbu}\frac{1}{\alpha}\statdist(F(\db^0),F(\db^1)).
+    &= \frac{1}{\alpha}\advantage(\optimal,F,1).
+\end{flalign*}
+\end{proof}
+
+
+One of the most important properties of any definition of privacy is resistance to post-processing attacks\cite{?}. Suppose we have a function, $F$, that according to some definition of privacy, protects private data. A post-processing attack is one where an adversary is able to perform some kind of post-processing calculation on the output of $F$ to increase the amount of information that they can learn about the private data. More formally, given a definition of privacy, that definition is resistant to post-processing if for all functions, $F$, that protect privacy, the function $P\circ F$, $P$ computed on the output of $F$, must also protect privacy, where $P$ is an arbitrary function. Now that we have defined an optimal adversary, resistance to post-processing is a simple extension of the optimality theorem.
+
+\begin{theorem}[post-processing]
+Given $G:\dbu\to R$, and some computable function $P:R\to S$, let function $F = P\circ G$.
+$$\advantage(\optimal, F, \alpha) \leq \advantage(\optimal, G, \alpha)$$
+\end{theorem}
+
+\begin{proofsketch}
+Suppose the converse of the theorem, that the optimal adversary for function $F$ has greater advantage than the optimal adversary for just $G$. This implies there exists an adversary for $G$ that first calculates $P$ on the output of $G$, and then proceeds to do just as the optimal adversary for $F$ would. This theoretical adversary for function $G$ would have greater advantage than the optimal adversary for $G$, thus contradicting theorem \theoremref{thm:optimal}.
+\end{proofsketch}
+
+\begin{theorem}[composition]
+    Given $G:\dbu\to R$, $H:\dbu\to S$ independent \ddfuncs, let function $F(\db) = (G(\db),H(\db))$.
+    \begin{flalign*}
+    &\advantage(\optimal, F, \alpha) &\\
+    &\leq \frac{1}{\alpha}\advantage(\optimal, G, 1) + \frac{1}{\alpha}\advantage(\optimal, H, 1).
+    \end{flalign*}
+\end{theorem}
+    
+\begin{proof}
+    \begin{flalign*}
+        &\advantage(\optimal,F,\alpha) &\\
+        &= \max_{\db^0,\db^1\in\dbu}\frac{1}{\alpha}\statdist(F(\db^0),F(\db^1)) &\\
+        &= \max_{\db^0,\db^1\in\dbu}\frac{1}{\alpha}\statdist((G(\db^0),H(\db^0)),(G(\db^1),H(\db^1))) &\\
+        &\leq \max_{\db^0,\db^1\in\dbu}\frac{1}{\alpha}\statdist(G(\db^0),G(\db^1)) + \frac{1}{\alpha}\statdist(H(\db^0),H(\db^1)) &\\
+        &\leq \max_{\db^0,\db^1\in\dbu}\frac{1}{\alpha}\statdist(G(\db^0),G(\db^1)) + \max_{\db^0,\db^1\in\dbu}\frac{1}{\alpha}\statdist(H(\db^0),H(\db^1)) &\\
+        &= \frac{1}{\alpha}\advantage(\optimal, G, 1) + \frac{1}{\alpha}\advantage(\optimal, H, 1).
+    \end{flalign*}
+\end{proof}
+
+%%We need a good composition theorem, I found one, but it was not tight for small alpha
+The optimal adversary has higher advantage than all D.D.~adversaries. However, when we begin introducing adversary classes, where we look at only subsets of all D.D.~adversaries, it is worth proving that for most of these classes, there exists a very similar adversary to the optimal adversary that has a higher advantage than all other members of that adversary class. This will allow for tighter advantage bounds in specific settings, most importantly the database setting.
+
+Instead of having to redefine an optimal adversary and prove optimality for every single adversary class, we will give a generic schema for constructing the optimal adversary of that class and proving optimality. This schema assumes that what defines a certain adversary class, $X$, is that all adversaries of this class only ever output data $\db^0,\db^1$ that satisfy some binary relation. Notice that the proposition, $\db^0\tand\db^1$ are neighbors, is a binary relation, meaning that this schema applies to the database adversary class.
+
+\begin{theorem}\label{thm:binaryoptimal}
+Given $\cdot\, \mathcal{R}\,\cdot$ a binary relationship over $\dbu$, let $X$ be an adversary class which only places the restriction that stage 1 of every adversary output $\db^0,\db^1\in\dbu\suchthat \db^0 \mathcal{R}\db^1$.\\
+\\
+The optimal adversary of $X$ is $\optimal'=(\optimal'_1,\optimal'_2)$ where $\optimal'_2=\optimal_2$ and $$\optimal'_1(\alpha) = \argmax_{\db^0,\db^1\in\dbu\suchthat\db^0 \mathcal{R}\db^1,\, S\subseteq_{\alpha,\frac{1}{2}p_0+\frac{1}{2}p_1} R}\statdist_S(p_0, p_1).$$
+\begin{flalign*}
+&\advantage(\optimal',F,\alpha) &\\
+&= \max_{\db^0,\db^1\in\dbu\suchthat\db^0 \mathcal{R}\db^1,\, S\subseteq_{\alpha,\frac{1}{2}p_0+\frac{1}{2}p_1} R}\frac{1}{2}\statdist_S(p_0,p_1).
+\end{flalign*}
+\end{theorem}
+
+\begin{proofsketch}
+This proof is straightforwardly a near identical copy of \theoremref{thm:optimal} and all of its lemmas, except for every choice of $\db^0\tand\db^1$, the restriction is added that $\db^0 \mathcal{R}\db^1$. So $\max_{\db^0,\db^1\in\dbu}$ becomes $\max_{\db^0,\db^1\in\dbu\suchthat\db^0 \mathcal{R}\db^1}$ and so on.
+\end{proofsketch}
+
+\begin{definition}
+Let $\optimal^D$ be the optimal database adversary.
+\end{definition}
+
+
+\begin{theorem}
+Given $X_0,X_1\in R$ random variables, let $r$ be a solution to $\argmax_{r\in R}\statdist_{\{r\}}(X_0,X_1)$.
+Given $E\subseteq R$,
+$$\statdist_E(X_0,X_1)\leq \statdist_{\{r\}}(X_0,X_1).$$
+\end{theorem}
+
+\begin{proof}
+Let $a(s) = \frac{1}{2}P_{X_0}(s)+\frac{1}{2}P_{X_1}(s)$ and $d(s)= |P_{X_0}(s)-P_{X_1}(s)|$.
+So $\statdist_{\{r\}}(X_0,X_1) = \frac{d(r)}{a(r)}$.
+\begin{flalign*}
+    &\So \forall s\in S, \frac{d(s)}{a(s)}\leq \frac{d(r)}{a(r)} &\\
+    &\implies \forall s\in S, d(s)a(r)\leq d(r)a(s) &\\
+    &\implies \sum_{s\in S}d(s)a(r)\leq \sum_{s\in S}d(r)a(s) &\\
+    &\implies a(r)\sum_{s\in S}d(s)\leq d(r)\sum_{s\in S}a(s) &\\
+    &\implies \frac{\sum_{s\in S}d(s)}{\sum_{s\in S}a(s)}\leq \frac{d(r)}{a(r)} &\\
+    &\implies \statdist_E(X_0,X_1)\leq \statdist_{\{r\}}(p_0,X_1).
+\end{flalign*}
+\end{proof}
+
+
+\section{D.D. Adversary Classes}
+
+\subsection{Data Analyst}
+In the database setting, we assume two parties exists, the first is the data curator, the owner of the database. The other party is the data analysts, those who do not have direct access to the database and can only learn about the contents of the database by making queries to the data curator\cite{?}. The data curator is considered a trusted party, while the data analysts are untrustworthy. However, if all that mattered in the database setting was that no private data from the database was leaked to the data analysts, then by far the easiest way for the data curator to accomplish that goal would be to simply never answer any of the data analysts' queries. The reason this is not a desired option is that the data curator has some interest in allowing data analysts to learn from the database. Data analysts, as the name suggests, are often statisticians, researchers, or machine learning experts that to find patterns within the database that they can use to further their projects. These kinds of analysts are not actively malicious and it is desirable to allow them to learn as much as possible from the database without breaching privacy.
+
+We can formalize a non-malicious data analyst as an adversary class within data distinguishability. The class of data anaylst ``adversaries" is one in which stage 1 of each adversary is restricted to output $(\db^0,\db^1,R,0)$ where $\db^0,\db^1\in\dbu$ are chosen at random from some distribution, $S$ is fixed to $R$, and the tape must be null, e.i. stage 1 can communicate no information to stage 2.
+
+This class of adversaries stands in opposition to the database adversary class. This class of adversaries is trying to find ``global" information about the database, patterns or trends common to all entries of the database. Whereas database adversaries are seeking ``local" information about individual entries in the database, information that breaches the privacy of an individual. The data curator wants to maximize the advantage of the data analysts, while simultaneously minimizing the advantage of the database adversaries.
+
+\begin{algorithm}[h!]
+    \caption{Data Analyst Experiment:\\
+    Given \A an analyst, $F:\dbu\to R$ the \ddfunc, $f:\dbu\to P(R)$ the statistic of interest, $\db\in\dbu$ the real database, let $\expment^D$ be the following experiment}
+    \begin{algorithmic}[1]
+        \REQUIRE $\expment^D(\A, F, f, \db)$
+        \STATE $r\uniform F(\db)$
+        \ENSURE $\ind[\A(r) \in f(\db)]$
+    \end{algorithmic}
+\end{algorithm}
+
+\begin{definition}
+    Given \A a data analyst, $F:\dbu\to R$ the \ddfunc, $f:\dbu\to P(R)$, and $\db\in\dbu$,
+    \begin{flalign*}
+        \advantage^D(\A,F,f,\db)
+        &= \prob[\expment^D(\A, F, f, \db)= 1] &\\
+        &= \prob[\A(F(\db)) \in f(\db)].
+    \end{flalign*}
+\end{definition}
+
+\begin{definition}
+    Given \A a data analyst, $F:\dbu\to R$ the \ddfunc, $f:\dbu\to R$, and $\db\in\dbu$,
+    \begin{flalign*}
+        \text{M}(\A,F,f,\db)
+        &= \min_{\db'\in\dbu}\prob[\A(F(\db')) \in f(\db)].
+    \end{flalign*}
+    subject to $\db'$ neighboring $\db$.
+\end{definition}
+
+\begin{theorem}[Privacy vs.~Accuracy]
+    Given \A an analyst, $\db\in\dbu$, there exists \B an adversary \suchthat
+    \begin{flalign*}
+        \advantage(\B,F,1)
+        &= \advantage^D(\A,F,f,\db) - \text{M}(\A,F,f,\db).
+    \end{flalign*}
+\end{theorem}
+
+
+\begin{proof}
+    Let $\db'= \argmin_{\db'\in\dbu}\prob[\A(F(\db')) \in f(\db)]$ subject to $\db'$ neighboring $\db$.
+    Let \B be the following adversary,
+    \begin{algorithmic}[1]
+        \REQUIRE $\B_1(1)$
+        \OUTPUT $\db, \db', R, f(\db_0)$
+    \end{algorithmic}
+    \begin{algorithmic}[1]
+        \REQUIRE $\B_2(r, f(\db))$
+        \OUTPUT $\ind[\A(r)\in f(\db)]$
+    \end{algorithmic}
+
+    Let $G^0$ be the following algorithm,
+    \begin{algorithmic}[1]
+        \REQUIRE $G^0(F)$
+        \STATE $r\uniform F(\db)$
+        \OUTPUT $\ind[\A(r)\in f(\db)]$
+    \end{algorithmic}
+    Let $G^1$ be the following algorithm,
+    \begin{algorithmic}[1]
+        \REQUIRE $G^1(F)$
+        \STATE $r\uniform F(\db')$
+        \OUTPUT $\ind[\A(r)\in f(\db)]$
+    \end{algorithmic}
+    So $\prob[G^0(F) = 1] = \prob[\expment^D(\A,F,f,\db_0) = 1]$.
+    \begin{flalign*}
+        &\advantage(\B,F,1) &\\
+        &= 2\prob[\expment(\B, F,1) = 1] - 1 &\\
+        &= (\prob[G^0(F) = 1] - \prob[G^1(F) = 1]) &\\
+        &= \prob[\expment^D(\A,F,f,\db) = 1] - \prob[\A(F(\db')) = f(\db)] &\\
+        &= \prob[\expment^D(\A,F,f,\db) = 1] - \text{M}(\A,F,f,\db) &\\
+    \end{flalign*}
+\end{proof}
+\subsection{Membership Inference Adversary}
+
+
+\begin{algorithm}[h!]
+\caption{Membership Experiment by Yeom et.~al.\cite{Privacy Risk in Machine Learning}, $\expment^M$}
+\begin{algorithmic}[1]
+    \REQUIRE $\A, F, n, \mathcal{D}$ where $\A$ is an adversary, $F:\dbu\to R$ is a learning algorithm, $n\in\N$ and $D$ is a distribution over the possible entries of a database in $\dbu$
+    \STATE $\db\iid\mathcal{D}^n$
+    \STATE $b\iid \{0,1\}$
+    \STATE \textbf{define} $z$ an entry 
+    \IF{$b=0$}
+        \STATE $z\iid \db$ uniformly at random
+    \ELSE
+        \STATE $z\iid \mathcal{D}$
+    \ENDIF
+    \STATE $s\gets F(\db)$
+    \STATE $b'\gets A(z, s, n, \mathcal{D})$
+\ENSURE 1 if $b'=b$, else 0
+\end{algorithmic}
+\end{algorithm}
+
+\begin{definition}[Membership Advantage by Yeom et.~al.\cite{Privacy Risk in Machine Learning}]
+Given $\A$ a membership advantage adversary, $F:\dbu\to R$ a learning algorithm, $n\in\N$, and $D$ a distribution over the possible entries of a database in $\dbu$, the advantage of adversary $\A$ is defined as
+$$\advantage^M(\A, F, n, \mathcal{D}) = 2\prob[\expment^M(\A, F, n, \mathcal{D}) = 1] - 1.$$
+\end{definition}
+
+\begin{theorem}
+Given $\A$ a membership advantage adversary, $F:\dbu\to R$ a learning algorithm, $n\in\N$, and $\mathcal{D}$ a distribution over the possible entries of a database in $\dbu$, there exists a D.D. adversary, $\A'$, with advantage
+$$\advantage(\A', F, 1) = \advantage^M(\A, F, n, \mathcal{D}).$$
+\end{theorem}
+
+\begin{proof}\label{thm:memberreduction}
+Given $\A$ a membership advantage adversary, $F:\dbu\to R$ a learning algorithm, $n\in\N$, and $D$ a distribution over the possible entries of a database in $\dbu$, let $A'=(A'_1,A'_2)$ be \algorithmref{alg:memberreduction1} and \algorithmref{alg:memberreduction2}.\\
+
+\begin{algorithm}[h!]
+\caption{$\A'_1$}\label{alg:memberreduction1}
+\begin{algorithmic}[1]
+    \REQUIRE $\alpha$
+    \STATE $\db^1\iid\mathcal{D}^n$
+    \STATE $z\iid \mathcal{D}$
+    \STATE \textbf{define} $\db^0$ a copy of $\db$ with one entry replaced uniformly at random with entry $z$
+    \ENSURE $\db^0,\db^1, R, (z, n)$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[h!]
+\caption{$\A'_2$}\label{alg:memberreduction2}
+\begin{algorithmic}[1]
+    \REQUIRE $s, (z, n)$
+    \ENSURE $\A(z,s,n,\mathcal{D})$
+\end{algorithmic}
+\end{algorithm}
+
+If the D.D.~experiment chooses $b=0$, then $s=F(\db^0)$.
+Since $z$ is independent and identically distributed compared to $\db^0$ and $\db^0$ is a copy of $\db^1$ with one entry replaced with $z$ uniformly at random, we can consider $z$ to be a uniform random sample from $\db^1$. Since all other inputs to $\A$ match what they would be in the membership experiment, $\A$ is effectively seeing the membership experiment in the case where the membership experiment chose $b=0$.
+So in this case, $\prob[\expment(\A', F, 1) = 1] = \prob[\expment^M(\A, F, n, \mathcal{D}) = 1]$.\\
+
+If the D.D.~experiment chooses $b=1$, then $s=F(\db^1)$.
+Since $z\iid\mathcal{D}$, and all other inputs to $\A$ match what they would be in the membership experiment, $\A$ is effectively seeing the membership experiment in the case where the membership experiment chose $b=1$.
+So in this case, $\prob[\expment(\A', F, 1) = 1] = \prob[\expment^M(\A, F, n, \mathcal{D}) = 1]$.
+Thus in all cases, $\prob[\expment(\A', F, 1) = 1] = \prob[\expment^M(\A, F, n, \mathcal{D}) = 1]$.
+\end{proof}
+
+%%With \theoremref{thm:memberreduction}
+
+\section{Equivalence with Differential Privacy}
+One of the most surprising properties of data distinguishability is that in the case where $\alpha=0$, data distinguisbility is equivalent to differential privacy. This equivalence is captured in the theorem below.
+
+\begin{theorem}
+$F$ is \edp{\eps} \tiff $\advantage(\optimal^D, F, 0) \leq \frac{e^{\eps} - 1}{e^{\eps} + 1}$
+\end{theorem}
+
+\begin{proof}
+First we will show that $\advantage(\optimal^D, F, 0) \leq \frac{e^{\eps}-1}{e^{\eps}+1}\implies F\text{ is \edp{\eps}}$.\\
+\\
+Suppose $\advantage(\optimal^D, F, 0) \leq \frac{e^{\eps}-1}{e^{\eps} + 1}$.
+Given $\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1,\tand S\subseteq_{0,\frac{1}{2}p_0+\frac{1}{2}p_1} R$,
+\begin{flalign*}
+    &\advantage(\optimal^D,F,0) \leq \frac{e^{\eps} - 1}{e^{\eps} + 1} &\\
+    &\implies \max_{\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1,\, S\subseteq_{0,\frac{1}{2}p_0+\frac{1}{2}p_1} R}\frac{1}{2}\statdist_S(p_0,p_1) \leq &\\
+    &\indent\indent  \frac{1-e^{-\eps}}{1+e^{-\eps}} &\\
+    &\implies \frac{1}{2}\statdist_S(p_0,p_1) \leq \frac{1-e^{-\eps}}{1+e^{-\eps}} \\
+    &\implies \frac{2\sum_{s\in S}\max_{b\in\{0,1\}} p_b(s)}{\sum_{s\in S}p_0(s)+p_1(s)} \leq \frac{1-e^{-\eps} + 1+e^{-\eps}}{1+e^{-\eps}} \\
+    &\implies \frac{2\sum_{s\in S} p_0(s)}{\sum_{s\in S}p_0(s)+p_1(s)} \leq \frac{2}{1+e^{-\eps}} \\
+    &\implies (1+e^{-\eps})\sum_{s\in S} p_0(s) \leq \sum_{s\in S}p_0(s)+p_1(s) \\
+    &\implies e^{-\eps}\sum_{s\in S} p_0(s) \leq \sum_{s\in S}p_1(s) \\
+    &\implies \sum_{s\in S} p_0(s) \leq e^{\eps}\sum_{s\in S}p_1(s) \\
+    &\implies \prob[F(\db^0)\in S] \leq e^{\eps}\prob[F(\db^1)\in S].
+\end{flalign*}
+Given $\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1,\tand S\subseteq R \suchthat S\nsubseteq_{0,\frac{1}{2}p_0+\frac{1}{2}p_1}R$, $\sum_{s\in S}p_0(s)+p_1(s) \leq 0$.
+So $\sum_{s\in S}p_0(s) = \sum_{s\in S}p_1(s) = 0$.\\
+Thus $F$ is \edp{\eps}.
+\\
+Now we will show that $F\text{ is \edp{\eps}} \implies \advantage(\optimal^D, F, 0) \leq \frac{e^{\eps} - 1}{e^{\eps} + 1}$.\\
+\\
+Suppose $F\text{ is \edp{\eps}}$.
+Let $\db^0,\db^1, S$ be the output of $\optimal^D_1(\alpha)$.
+So $\db^0,\db^1, S$ maximizes $\advantage(\optimal^D, F, 0)$,
+and $\db^0,\db^1$ are neighbors.
+So by differential privacy, $e^{-\eps}p_0(s)\leq p_1(s)$.
+\begin{flalign*}
+    \So &\advantage(\optimal^D,F,0) &\\
+    &= \frac{1}{2}\statdist_S(p_0,p_1) &\\
+    &= \frac{2\sum_{s\in S}\max_{b\in\{0,1\}}p_b(s)}{\sum_{s\in S}p_0(s)+p_1(s)} - 1 \\
+    &\leq \frac{2\sum_{s\in S}\max(p_0(s),e^{-\eps}p_0(s))}{\sum_{s\in S}p_0(s) + e^{-\eps}p_0(s)} - 1 \\
+    &= \frac{2\sum_{s\in T}p_0(s)\max(1,e^{-\eps})}{\sum_{s\in T}p_0(s)(1 + e^{-\eps})} - 1 \\
+    &= \frac{2\sum_{s\in T}p_0(s)}{(1 + e^{-\eps})\sum_{s\in T}p_0(s)} - 1 \\
+    &= \frac{2}{1 + e^{-\eps}} - 1 \\
+    &= \frac{1 - e^{-\eps}}{1 + e^{-\eps}} \\
+    &= \frac{e^{\eps} - 1}{e^{\eps} + 1}.
+\end{flalign*}
+\end{proof}
+
+\section{Entropic Databases}
+
+
+
+\begin{definition}[Entropic Data Distinguishability Experiment]
+\ 
+
+\begin{algorithm}[h!]
+\caption{Entropic Data Distinguishability Experiment}\label{alg:x}
+\begin{algorithmic}[1]
+\REQUIRE $\A = (\A_1,\A_2)$ an adversary, $F:\dbu\to R$ the \ddfunc, \dbud a distribution over database entries, $m\in\N$, $\alpha\in[0, 1]$
+\STATE $(\db^0,\db^1, S, t)\gets \A_1(m, \alpha)$
+\STATE $(y_1^0,\ldots,y_m^0)\iid \dbud^m$
+\STATE $(y_1^1,\ldots,y_m^1)\iid \dbud^m$
+\STATE append $y^0$ to $\db^0$
+\STATE append $y^1$ to $\db^1$
+\STATE \textbf{Define} $\forall b\in\bits,\,\forall s\in R,\,p(b, s)=\frac{1}{2}p_b(s)$
+\STATE $(b, s) \iid \psample{p}{\{0,1\}\times S}$
+\STATE $b'\gets\A_2(s, t)$
+\ENSURE 1 if $b'=b$, else 0
+\end{algorithmic}
+\end{algorithm}
+\end{definition}
+
+
+\begin{definition}[Adversarial Advantage]
+Given \dbud a distribution over entries, $m\in\N$, the adversarial advantage of an adversary, $\A$, at \expment is
+$$\advantage(\A,F,\dbud, m, \alpha)=2\prob[\expment(\A, F, \dbud, m, \alpha) = 1] - 1.$$
+\end{definition}
+
+
+
+\begin{definition}[Entropic Database Transformation]
+Given $F$ a \ddfunc, \dbud a distribution over entries, $m\in\N$, let $G$ be the following algorithm,
+
+\begin{algorithm}[h!]
+\begin{algorithmic}[1]
+\REQUIRE $\db\in\dbu$
+\STATE $(y_1,\ldots,y_m)\iid \dbud^m$
+\STATE append $y$ to $\db$
+\ENSURE $F(\db)$
+\end{algorithmic}
+\end{algorithm}
+
+\end{definition}
+
+
+\begin{theorem}
+Given \dbud a distribution over entries, $m\in\N$, $\A$ an adversary, $F$ a \ddfunc, let $G$ be the entropic database transformation of $F$ as defined above.
+$$\advantage(\A,F,\dbud, m, \alpha) = \advantage(\A, G, \alpha).$$
+\end{theorem}
+
+\begin{proofsketch}
+It can be shown that when the definition of algorithm $G$ is plugged into the d.d.~experiment that the whole algorithm can be reduced to the entropic d.d.~experiment run on \ddfunc $F$. So these experiments will be equivalent in this case.
+\end{proofsketch}
+
+
+\section{Mechanisms}
+
+\begin{definition}
+Given $f:\dbu\to\R$,
+$$\Delta f = \max_{\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1}|f(\db^0) - f(\db^1)|$$
+\end{definition}
+
+\begin{definition}
+Given $f:\dbu\to\R$, given $p$ a uni-modal distribution \pmf, 
+$$F(\db) = f(\db) + Z\text{ where } Z\sim p,$$
+$$\Delta (f + p) = \max_{r\in\R}\frac{p(r)}{p(r+\Delta f)}.$$
+\end{definition}
+
+\begin{theorem}
+Given $f:\dbu\to\R$, given $p$ a uni-modal distribution \pmf,
+$$\advantage(\optimal, F, 0) = \frac{\Delta (f + p) - 1}{\Delta (f + p) + 1}.$$
+\end{theorem}
+
+\begin{proof}
+Suppose \wlg that $p_0(r)\geq p_1(r)$.
+Since $p$ is uni-modal, allow that $\forall a\in \R, \max_{0\leq s\leq a,\, r\in \R} \frac{p(r)}{p(r + s)} = \max_{r\in \R} \frac{p(r)}{p(r + a)}$.  
+\begin{flalign*}
+    & \max_{\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1,\, r\in \R} \frac{p_0(r)}{p_1(r)} &\\
+    &=\max_{\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1,\, r\in \R} \frac{p(r - f(\db^0))}{p(r - f(\db^1))} &\\
+    &=\max_{\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1,\, r\in \R} \frac{p(r + f(\db^0) - f(\db^0))}{p(r + f(\db^0) - f(\db^1))} &\\
+    &=\max_{\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1,\, r\in \R} \frac{p(r)}{p(r + |f(\db^0) - f(\db^1)|)} &\\
+    &=\max_{0\leq s\leq \Delta f,\, r\in \R} \frac{p(r)}{p(r + s)} &\\
+    &=\max_{r\in \R} \frac{p(r)}{p(r + \Delta f)} &\\
+    &=\Delta (f + p).
+\end{flalign*}
+\begin{flalign*}
+    &\advantage(\optimal^D,F,0) &\\
+    &= \max_{\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1,\, S\subseteq_{0,\frac{1}{2}p_0+\frac{1}{2}p_1} R}\frac{1}{2}\statdist_S(p_0,p_1) &\\
+    &= \max_{\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1,\, r\in \R}\frac{1}{2}\statdist_{\{r\}}(p_0,p_1) &\\
+    &= \max_{\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1,\, r\in \R}\frac{2 p_0(r)}{p_0(r)+p_1(r)} - 1&\\
+    &= \max_{\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1,\, r\in \R}\frac{2 p_0(r)}{p_0(r)+p_1(r)} - 1&\\
+    &= \max_{\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1,\, r\in \R}\frac{2 \frac{p_0(r)}{p_1(r)}}{\frac{p_0(r)}{p_1(r)}+1} - 1&\\
+    &= \max_{\db^0,\db^1\in\dbu\suchthat\db^0\text{ neighbors }\db^1,\, r\in \R}\frac{\frac{p_0(r)}{p_1(r)} - 1}{\frac{p_0(r)}{p_1(r)} + 1}&\\
+    &= \frac{\Delta (f + p) - 1}{\Delta (f + p) + 1}.
+\end{flalign*}
+
+\end{proof}
+
+\begin{theorem}
+Given $f:\dbu\to\R$, let $p$ be the \pmf of the Laplace distribution $\Lap(\frac{\Delta f}{\eps})$,
+$$\Delta (f + p) = e^{\eps}.$$
+\end{theorem}
+
+\begin{proof}
+\begin{flalign*}
+    & \Delta (f + p) &\\
+    &= \max_{r\in\R}\frac{p(r)}{p(r+\Delta f)} &\\
+    &= \max_{r\in\R}\frac{\exp(-\frac{r\eps}{\Delta f})}{\exp(-\frac{(r+\Delta f)\eps}{\Delta f})} &\\
+    &= \max_{r\in\R}\exp\left(-\frac{r\eps}{\Delta f} +\frac{(r+\Delta f)\eps}{\Delta f}\right) &\\
+    &= \max_{r\in\R}\exp\left(\frac{(-r + r+\Delta f)\eps}{\Delta f}\right) &\\
+    &= \max_{r\in\R}\exp(\eps) &\\
+    &= e^\eps.
+\end{flalign*}
+
+\end{proof}
+
+
+\section{Computability of the Optimal Adversary}
+
+
+\begin{theorem}
+Given $F:\dbu\to\R$ a \ddfunc \suchthat $\forall \db\in\dbu,\,F(\db)$ defines a unimodal distribution, let $f:\dbu\to\R$ be a function \suchthat $f(\db)$ is the mode of $F(\db)$.
+
+Given $\db^0,\db^1,\db^2,\db^3\in\dbu \suchthat |f(\db^0) - f(\db^1)| \geq |f(\db^2) - f(\db^3)|$,
+$$\statdist(p_0,p_1) \geq \statdist(p_2,p_3),$$
+where $p_0,p_1,p_2,p_3$ are the \pmf of $F(\db^0), F(\db^1), F(\db^2), F(\db^3)$.
+\end{theorem}
+
+If $F$ does not give a unimodal distribution, then there are many cases where this theorem does not hold.
+
+\begin{corollary}
+Given $F:\dbu\to\R$ a \ddfunc \suchthat $\forall \db\in\dbu,\,F(\db)$ defines a unimodal distribution, let $f:\dbu\to\R$ be a function \suchthat $f(\db)$ is the mode of $F(\db)$.
+
+If $\db^0,\db^1\in\dbu$ maximize $|f(\db^0) - f(\db^1)|$, then $\db^0,\db^1$ maximize $\statdist(p_0,p_1).$
+\end{corollary}
+So if the maximum difference in the modes of $F$ can be efficiently computed in terms of the size of the database, then the optimal adversary can be efficiently computed in terms of the size of the database.
+
+If we model the \pmf of $F(\db^0)$ and $F(\db^1)$ as wave forms, then choosing $\db^0,\db^1$ that maximize destructive interference between these two wave forms will maximize statistical distance.
+
+
+
+
+\end{document}

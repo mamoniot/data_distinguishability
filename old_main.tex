@@ -1,0 +1,382 @@
+
+\documentclass{article}
+\usepackage{color, enumitem}
+\usepackage{algorithm}
+\usepackage[noend]{algorithmic}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{caption}
+\usepackage{graphicx}
+\usepackage{verbatim}
+\usepackage{authblk}
+\usepackage{blindtext}
+\usepackage{hyperref}
+\usepackage{xspace,amsfonts,amssymb,tikz,multirow,stmaryrd,soul}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{mathtools, nccmath}
+\usepackage{cite}
+
+\input{macro.tex}
+
+% \usepackage{times} % other fonts are available like times, bookman, charter, palatino
+
+\title{Differentially Private Bootstrap}
+\author{Monica Moniot}
+
+%%
+%% End Preamble
+%%
+%% The fun begins:
+%% DELTA FAILURE EQUIVALENCE
+%% write DP style definition
+\begin{document}
+
+
+\section{Data Distinguishability}
+
+\subsection{Definitions}
+
+\begin{definition}[Data Distinguishability Experiment, \expment]
+The data distinguishability experiment \ref{alg:Lap} is a theoretical algorithm that tests the effectiveness of an adversary against the privacy of a particular function, $F:\dbu\to R$. The adversary consists of two independent algorithms which we will call ``stages",  $\A_1,\A_2$. Stage 1, $\A_1$, and produces as output two sets of data $\db^0\andb\db^1$, as well as a tape a.k.a.~an arbitrarily long bitstring, $t$. Stage 2,  $\A_2$, takes as input $s\in R$, where $s = F(\db^b)$ for a random bit $b\in\{0, 1\}$, and the tape $t$ from the previous stage. It produces as output a ``guess" bit, $b'$. The adversary is considered successful if the guess bit $b'$ is equal to the random bit, $b$.
+
+\begin{algorithm}
+\caption{Data Distinguishability Experiment, \expment}\label{alg:Lap}
+\begin{algorithmic}[1]
+\REQUIRE $\A = (\A_1,\A_2), F$ where $\A$ is an adversary, $F:\dbu\to R$ is the Data Distinguishability Function
+\STATE $(\db^0,\db^1, t)\gets \A_1()$
+\STATE $b\iid \{0,1\}$
+\STATE $s \gets F(\db^b)$
+\ENSURE 1 if $\A_2(s, t)=b$, else 0
+\end{algorithmic}
+\end{algorithm}
+
+\end{definition}
+
+\begin{definition}[Advantage]
+The adversarial advantage of an adversary, $\A$, at \expment is
+$$\advantage(\A,F)=2\prob[\expment(\A,F) = 1] - 1.$$
+\end{definition}
+
+
+\begin{algorithm}
+\caption{Confidence Based Data Distinguishability Experiment, \expment}\label{alg:Lap}
+\begin{algorithmic}[1]
+\REQUIRE $\A = (\A_1,\A_2), \delta, F, n$ where $\A$ is an adversary, $\delta\in[0, 1]$, and $F:\dbu\to R$ is the \ddfunc
+\STATE $(\db^0,\db^1, S, t)\gets \A_1(\delta)$
+\STATE $b\iid \{0,1\}$
+\STATE $s \gets F(\db^b)$
+\WHILE{$s\notin S$}
+\STATE $b\iid \{0,1\}$
+\STATE $s \gets F(\db^b)$
+\ENDWHILE
+\ENSURE 1 if $\A_2(s, t)=b$, else 0
+\end{algorithmic}
+\end{algorithm}
+
+
+\begin{algorithm}
+\caption{Entropic Data Distinguishability Experiment, \expment}\label{alg:Lap}
+\begin{algorithmic}[1]
+\REQUIRE $\A = (\A_1,\A_2), F, n$ where $\A$ is an adversary, $F:\dbu\to R$ is the \ddfunc, and $n\in\N$
+\STATE $(\dbu^0,\dbu^1, t)\gets \A_1()$
+\STATE $b\iid \{0,1\}$
+\STATE $\db\iid \dbu^b$
+\STATE $s \gets F(\db)$
+\ENSURE 1 if $\A_2(s, t, O_T)=b$, else 0
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Data Distinguishability Experiment, \expment}\label{alg:Lap}
+\begin{algorithmic}[1]
+\REQUIRE $\A = (\A_1,\A_2), F, \delta$ where $\A$ is an adversary, $F:\dbu\to R$ is the \ddfunc, and $\delta\in[0, 1]$
+\STATE $(\dbu^0,\dbu^1, S, t)\gets \A_1(\delta)$
+\STATE $\db^0,\db^1\iid \dbu^0,\dbu^1$
+\STATE $b\iid \{0,1\}$
+\STATE $s \gets F(\db^b)$
+\WHILE{$s\notin S$}
+\STATE $b\iid \{0,1\}$
+\STATE $s \gets F(\db^b)$
+\ENDWHILE
+\ENSURE 1 if $\A_2(s, t)=b$, else 0
+\end{algorithmic}
+\end{algorithm}
+
+
+\begin{definition}
+The adversarial advantage of an adversary, $\A$, at \expment is
+$$\advantage(\A,F,\delta)=2\prob[\expment(\A,F) = 1] - 1.$$
+\end{definition}
+
+\begin{definition}
+A function $F:\dbu\to R$ is \ddfunc \tiff $\forall \db^0,\db^1\in\dbu,\forall r\in R$
+$$|\prob[F(\db^0)=r] - \prob[F(\db^1) = r]|\leq \eps$$.
+\end{definition}
+
+
+
+
+
+\subsection{The Optimal D.D.~Adversary}
+
+\begin{algorithm}
+\caption{Stage 1 of the Optimal Adversary for F, $\optimal_1$.\\In the following algorithm let $p_0,p_1$ be the \pdf of $F(\db^0)$ and $F(\db^1)$ respectively.}
+\begin{algorithmic}[1]
+\REQUIRE $n$
+\STATE $\db^0,\db^1\gets \text{argmax}_{\db^0,\db^1\in\dbu}\left(\sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r))\right)$
+\ENSURE $\db^0,\db^1, 0$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Stage 2 of the Optimal Adversary for F, $\optimal_2$.\\In the following algorithm let $p_0,p_1$ be the \pdf of $F(\db^0)$ and $F(\db^1)$ respectively.}
+\begin{algorithmic}[1]
+\REQUIRE $s, t$
+\STATE $\db^0,\db^1\gets \text{argmax}_{\db^0,\db^1\in\dbu}\left(\sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r))\right)$
+\ENSURE 0 if $p_0(s) > p_1(s)$, else 1
+\end{algorithmic}
+\end{algorithm}
+
+
+\begin{theorem}\label{thm:advofoptimal}
+Let $p_0,p_1$ be the \pdf of $F(\db^0)$ and $F(\db^1)$.
+Adversary $\optimal=(\optimal_1,\optimal_2)$ has advantage
+$$\advantage(\optimal,F,n) = \max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r))\right) - 1.$$
+\end{theorem}
+
+\begin{proof}
+\begin{flalign*}
+    \prob[\expment(\optimal,F,n)=1] &= \sum_{b\in\{0,1\}}\frac{1}{2}\cdot\prob[\optimal_2(F(\optimal_1(1^n)^b))=b]&\\
+    &= \sum_{b\in\{0,1\}}\frac{1}{2}\prob[\optimal_2(F(\db^b))=b]\text{ where } \db^0,\db^1 = \text{argmax}_{\db^0,\db^1\in\dbu}\left(\sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r))\right)\\
+    &= \sum_{b\in\{0,1\}}\frac{1}{2}\sum_{s\in R}p_b(s)\prob[\optimal_2(s)=b]\\
+    &= \frac{1}{2}\sum_{s\in R}\sum_{b\in\{0,1\}}p_b(s)\cdot\prob[p_b(s) > p_{(1-b)}(s)]\\
+    &= \frac{1}{2}\sum_{s\in R}\max_{b\in\{0,1\}}(p_b(s))\\
+    &= \frac{1}{2}\max_{\db^0,\db^1\in \dbu}\left(\sum_{s\in R}\max_{b\in\{0,1\}}(p_b(s))\right).\\
+\end{flalign*}
+\end{proof}
+
+\begin{theorem}\label{thm:advbound}
+Let $p_0,p_1$ be the \pdf of $F(\db^0),F(\db^1)$.
+For all adversaries \A,
+$$\advantage(\A,F,n)\leq \max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r))\right) - 1.$$
+\end{theorem}
+
+\begin{proof}
+Given \A an adversary,
+\begin{flalign*}
+    \prob[\expment(\A,F,n)=1] &= \sum_{b\in\{0,1\}}\frac{1}{2}\cdot\prob[\A_2(F(\A_1(1^n)^b))=b]&\\
+    &= \sum_{\db^0,\db^1\in \dbu}\prob[\A_1(n)=(\db^0,\db^1)]\sum_{b\in\{0,1\}}\frac{1}{2}\prob[\A_2(F(\db^b))=b]\\
+    &\leq \max_{\db^0,\db^1\in \dbu}\left(\sum_{b\in\{0,1\}}\frac{1}{2}\prob[\A_2(F(\db^b))=b]\right)\\
+    &= \max_{\db^0,\db^1\in \dbu}\left(\sum_{b\in\{0,1\}}\frac{1}{2}\sum_{r\in R}p_b(r)\prob[\A_2(r)=b]\right)\\
+    &\leq \max_{\db^0,\db^1\in \dbu}\left(\sum_{b\in\{0,1\}}\frac{1}{2}\sum_{r\in R}\max(p_0(r),\,p_1(r))\prob[\A_2(r)=b]\right)\\
+    &= \frac{1}{2}\max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r))\sum_{b\in\{0,1\}}\prob[\A_2(r)=b]\right)\\
+    &= \frac{1}{2}\max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r))\right).\\
+\end{flalign*}
+Thus advantage for all adversaries is bound above by $$\max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r))\right) - 1.$$
+\end{proof}
+
+
+\begin{theorem}\label{thm:optimal}
+Adversary $\optimal=(\optimal_1,\optimal_2)$ has the maximum possible advantage in \expment.
+\end{theorem}
+
+\begin{proof}
+\theoremref{thm:advofoptimal} shows that \optimal has advantage exactly equal to the upper bound for advantage established in \theoremref{thm:advbound}. Thus adversary \optimal has the maximum possible advantage in \expment.
+\end{proof}
+
+
+
+\subsection{Properties and Theorems of D.D.}
+
+
+\begin{theorem}
+Given $F:\dbu\to R$ a \edp{\eps} function,
+$$\advantage(\optimal, F, n) = 1 - e^{-\eps}$$
+\end{theorem}
+
+\begin{proof}
+Suppose \wlg that $\db^0$ and $\db^1$ maximize the optimal adversary's advantage.
+Let $p_0,p_1$ be the \pdf of $F(\db^0),F(\db^1)$.
+Let $X=\{r\in R\ |\ p_0(r)\geq p_1(r)\}$.
+Since $F$ is \edp{\eps}, $\forall r\in R,\, p_0(r)\leq e^{\eps} p_1(r)$.
+So $p_1(r)\geq e^{-\eps}p_0(r) \implies \sum_{r\in X}p_1(r)\geq e^{-\eps}\sum_{r\in X}p_0(r)$.
+\begin{flalign*}
+    \text{Thus } \advantage(\optimal,F,n) &= \sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r)) - 1 &\\
+    &= \sum_{r\in X}p_0(r) + \sum_{r\in R/X}p_1(r) - 1 \\
+    &= \sum_{r\in X}p_0(r) + \left(1 - \sum_{r\in X}p_1(r)\right) - 1 \\
+    &\leq \sum_{r\in X}p_0(r) + \left(1 - e^{-\eps}\sum_{r\in X}p_0(r)\right) - 1 \\
+    &=\sum_{r\in X}p_0(r) - e^{-\eps}\sum_{r\in X}p_0(r)\\
+    &= \left(\sum_{r\in X}p_0(r)\right)(1 - e^{-\eps})\\
+    &\leq 1 - e^{-\eps}.\\
+\end{flalign*}
+\end{proof}
+
+\begin{theorem}[Laplace mechanism]
+Given $F$, a deterministic \ddfunc, if $\tilde{F}(\db) = F(\db) + Z$ where $Z\iid\Lap{\frac{\Delta F}{\eps}}$,
+$$\advantage(\optimal, \tilde{F}, n) = 1 - e^{-\frac{\eps}{2}}$$
+\end{theorem}
+
+\begin{proof}
+Suppose \wlg that $\db^0$ and $\db^1$ maximize the optimal adversary's advantage, where $F(\db^0) \leq F(\db^1)$. Let $q=\frac{F(\db^0) + F(\db^1)}{2}$. Since the Laplace distribution is symmetric and unimodal, $\forall s\in\R,\, \prob[F(\db^0) + Z = s] \leq \prob[F(\db^1) + Z = s]\iff s\leq q$.
+\begin{flalign*}
+   \advantage(\optimal, F, n) &= \left(\sum_{r\in R}\max_{b\in\{0,1\}}(\prob[\tilde{F}(\db^b)=s])\right) - 1 &\\
+   &= \left(\sum_{r\in R}\max_{b\in\{0,1\}}(\prob[F(\db^b) + Z=s])\right) - 1 \\
+   &= \left(\sum_{s\leq q}\prob[F(\db^0) + Z=s] + \sum_{s>q}\prob[F(\db^1) + Z=s]\right) - 1 \\
+   &= \prob[Z\leq q - F(\db^0)] + \prob[Z>q - F(\db^1)] - 1 \\
+   &= \prob[Z\leq \frac{F(\db^1) - F(\db^0)}{2}] + \prob[Z>\frac{F(\db^0) - F(\db^1)}{2}] - 1 \\
+   &= \prob[Z\leq \frac{F(\db^1) - F(\db^0)}{2}] + \prob[-Z\leq\frac{F(\db^1) - F(\db^0)}{2}] - 1 \\
+   &= 2\prob[Z\leq \frac{F(\db^1) - F(\db^0)}{2}] - 1 \\
+   &= 1 + \left(1 - \exp\left(-\frac{(F(\db^1) - F(\db^0))\eps}{2\Delta F}\right)\right) - 1 \\
+   &= 1 - \exp\left(-\frac{F(\db^1) - F(\db^0)}{\Delta F}\frac{\eps}{2}\right) \\
+   &= 1 - \exp\left(-\frac{\eps}{2}\right) \\
+\end{flalign*}
+\end{proof}
+
+
+\begin{theorem}[composition]
+Given the D.D.~functions $G:\dbu\to R$, $H:\dbu\to S$, let function $F(\db) = (G(\db),\, H(\db))$.
+$$\advantage(\optimal, F, n) \leq (\advantage(\optimal, G, n) + 1)(\advantage(\optimal, H, n) + 1) - 1$$
+\end{theorem}
+
+\begin{proof}
+Suppose \wlg that $\db^0$ and $\db^1$ maximize the optimal adversary's advantage.
+Let $g_0,g_1,h_0,h_1$ be the \pdf of $G(\db^0),\,G(\db^1),\, H(\db^0),\,H(\db^1)$ respectively.
+Let $p_0,p_1$ be the joint \pdf of $F(\db^0)=(G(\db^0),\, H(\db^0))\andb F(\db^1)=(G(\db^1),\, H(\db^1))$.
+Since $\db^0$ and $\db^1$ are fixed, and queries $G$ and $H$ do not share randomness, $\forall b\in \{0,1\},\forall r\in R,\forall s\in S,\,p_b(r,s) = g_b(r)\cdot h_b(s)$.
+\begin{flalign*}
+\advantage(\optimal, Q, n) &= \left(\sum_{(r,s)\in R\times S}\max_{b\in\{0,1\}}(p_b(r,s))\right) - 1 &\\
+&= \left(\sum_{(r,s)\in R\times S}\max_{b\in\{0,1\}}(g_b(r)h_b(s))\right) - 1 \\
+&\leq \left(\sum_{(r,s)\in R\times S}\max_{b\in\{0,1\}}(g_b(r))\max_{b\in\{0,1\}}(h_b(s))\right) - 1 \\
+&= \left(\sum_{r\in R}\max_{b\in\{0,1\}}(g_b(r))\right)\left(\sum_{s\in S}\max_{b\in\{0,1\}}(h_b(s))\right) - 1 \\
+&\leq (\advantage(\optimal, G, n) + 1)(\advantage(\optimal, H, n) + 1) - 1.
+\end{flalign*}
+\end{proof}
+
+
+\begin{theorem}[post-processing]
+Given the \ddfunc $G:\dbu\to R$, and some function $P:R\to S$, let function $F = P\circ G$.
+$$\advantage(\optimal, F, n) \leq \advantage(\optimal, G, n)$$
+\end{theorem}
+
+\begin{proofsketch}
+Suppose the converse of the theorem, that the optimal adversary for function $F$ has greater advantage than the optimal adversary for just $G$. This implies there exists an adversary for $G$ that first calculates $P$ on the output of $G$, and then proceeds to do just as the optimal adversary for $F$ would. This theoretical adversary for function $G$ would have greater advantage than the optimal adversary for $G$, thus contradicting theorem \theoremref{thm:optimal}.
+\end{proofsketch}
+
+\begin{definition}[perfect privacy]\label{def:perfectprivacy}
+A \ddfunc $F:\dbu\to R$ is perfectly private \tiff no data distinguishability adversary has positive  advantage against $F$.
+\end{definition}
+
+\begin{theorem}\label{thm:minadv}
+Given a function $F:\dbu\to R$, $F$ is perfectly private \tiff $\forall\db^0,\db^1\in\dbu, \forall X\subseteq R,$ $$\sum_{r\in X}p_0(r) = \sum_{r\in X}p_1(r).$$
+\end{theorem}
+\begin{proof}
+It is sufficient to show that the optimal adversary has no positive advantage \tiff $F$ meets such conditions.
+\\
+Suppose that $\forall\db^0,\db^1\in\dbu, \forall X\subseteq R, \sum_{r\in X}p_0(r) = \sum_{r\in X}p_1(r)$.
+Let $X=\{r\in R\ |\ p_0(r) \geq p_1(r)\}$.
+\begin{flalign*}
+    \text{So }\advantage(\optimal,F,n) &= \max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r))\right) - 1 &\\
+    &= \max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in X}p_0(r) + \sum_{r\in R/X}p_1(r)\right) - 1 \\
+    &= \max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in X}p_0(r) + \sum_{r\in R/X}p_0(r)\right) - 1 \\
+    &= \max_{\db^0,\db^1\in \dbu}\left(1\right) - 1 \\
+    &= 0.
+\end{flalign*}
+\\
+Now suppose that $\exists\db^0,\db^1\in\dbu, \exists X\subseteq R\sucht \sum_{r\in X}p_0(r) \neq \sum_{r\in X}p_1(r)$.\\
+So $\sum_{r\in X}p_1(r) - p_0(r) \neq 0$.
+\begin{flalign*}
+    \text{So }\advantage(\optimal,F,n) &= \max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r))\right) - 1 &\\
+    &= \max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r) + p_0(r) - p_0(r))\right) - 1 \\
+    &= \max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in R}p_0(r) + \max_{b\in\{0,1\}}(p_b(r) - p_0(r))\right) - 1 \\
+    &= \max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in R} p_0(r) + \sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r) - p_0(r))\right) - 1 \\
+    &= \max_{\db^0,\db^1\in \dbu}\left(1 + \sum_{r\in R}\max_{b\in\{0,1\}}(p_b(r) - p_0(r))\right) - 1 \\
+    &= \max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in R}\max(p_0(r) - p_0(r), p_1(r) - p_0(r))\right) \\
+    &= \max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in R}\max(0, p_1(r) - p_0(r))\right) \\
+    &= \max_{\db^0,\db^1\in \dbu}\left(\sum_{r\in X}\max(0, p_1(r) - p_0(r)) + \sum_{r\in R/X}\max(0, p_1(r) - p_0(r))\right) \\
+    &>0.
+\end{flalign*}
+\end{proof}
+
+
+\section{D.D. Adversary Classes}
+
+\subsection{Cyber Stalker}
+
+These D.D.~adversaries for $F:\dbu\to R$ choose $\db^0,\db^1\in\dbu$ at random from some distribution $\dbud$. $\db^0\andb\db^1$ may differ by only 1 entry. In stage 2, they may output either 0 or 1 by any means.
+
+
+\subsection{Privacy Breacher}
+
+These D.D.~adversaries for $F:\dbu\to R$ choose $\db^0,\db^1\in\dbu$ by any means. $\db^0\andb\db^1$ may differ by only 1 entry. In stage 2, they may output either 0 or 1 by any means.
+
+
+\subsection{Data Analyst}
+
+These D.D.~adversaries for $F:\dbu\to R$ choose $\db^0,\db^1\in\dbu$ at random from some distribution $\dbud$. $\db^0\andb\db^1$ may differ by any number of entries, determined by $\dbud$. In stage 2, they may output either 0 or 1 by any means. Despite being nominally an adversary, the ideal goal would be to maximize this sort of adversary's advantage.
+
+\subsection{Attribute Inference Attacker}
+
+These D.D.~adversaries for $F:\dbu\to R$ are given a choice for $\db^0\andb\db^1$. $\db^0\andb\db^1$ differ by only 1 entry. Let $i\leq n$ be the index of the only changed entry between $\db^0\andb\db^1$. These adversaries each have some fixed algorithm, $\phi$, that takes as input an element of $R$, a copy of database $\db^0$ or $\db^1$ that has entry $i$ removed from it, and $i$. This algorithm outputs a database entry; a ``guess". In stage 2, if the adversary receives $s$ such that $\phi(s)=\db^0_i$, then the adversary outputs 0, if $\phi(s)=\db^1_i$, then they output 1, otherwise they output a uniform random choice of 0 or 1. These adversaries can only gain advantage by guessing the value of the changed entry correctly.
+
+\subsection{Membership Inference Attacker}
+
+These D.D.~adversaries for $F:\dbu\to R$ are given a choice for $\db^0\andb\db^1$. $\db^0\andb\db^1$ differ by only 1 entry. Let $i\leq n$ be the index of the only changed entry between $\db^0\andb\db^1$. Stage 2 of the adversary cannot be passed any information from stage 1 except $\db^0$ and $i$. In stage 2, they may output either 0 or 1 by any means. These adversaries can only gain advantage by guessing if the entry $\db^0_i$ was used to produce $s$ or not.
+
+\subsection{Model Poisoner}
+
+These D.D.~adversaries for $F:\dbu\to R$ have a fixed target output set $T\subseteq R$, and are given a choice for $\db^0$. They choose $\db^1\in\dbu$ such that $\db^0\andb\db^1$ differ by at most $k$ entries. In stage 2, if they receive $s\in T$ then they output 1, otherwise they output 0.
+If the D.D.~experiment chooses $b=0$, then the adversary has a fixed advantage. These adversary can only gain advantage by poisoning a select few entries of $\db^0$ to get a $\db^1$ that maximizes the probability that $F(\db^1)\in T$.
+
+\subsection{Adversarial Indistinguishability Attacker}
+
+These D.D.~adversaries for $F:\dbu\to R$ choose $\db^0,\db^1\in\dbu$ by any means. $\db^0\andb\db^1$ may differ by any number of entries. In stage 2, they may output either 0 or 1 by any means. These adversaries except $F$ to consists of an encryption scheme, $(\gen, \enc_k, \dec)$. $F$ generates a key, $k = \gen(1^m)$ for some fixed security parameter, $m > 0$, then $F$ outputs $\enc_k(\db^b)$.
+
+
+
+\begin{theorem}[Shannon's theorem]
+Given a correct encryption scheme $(\gen, \enc_k, \dec)$, where the keyspace, cipherspace and messagespace are all of equal size, the scheme is perfectly secret (no adversary has positive advantage) \tiff every key is chosen with equal probability by \gen, and $\forall\db\in\dbu,\forall r\in R$, there exists a unique key k such that $\enc_k(\db)=r$.
+\end{theorem}
+
+\begin{proofsketch}
+Let $F:\dbu\to R$ such that $F$ generates a key, $k = \gen(1^m)$ for some fixed security parameter, $m > 0$, then $F$ outputs $\enc_k(\db^b)$.
+By \theoremref{thm:minadv}, no adversary has positive advantage for $F$ \tiff all output ciphertexts from $F$ are chosen with equal probability for every message. Since the input messages, $\db^0,\db^1$ are fixed by the adversary, the only source of randomness for the output of $F$ is the generated key, $k$. Since the keyspace is the same size as the cipherspace, $\enc$ must map any message to every other ciphertext when given a unique key, and each key must be chosen with equal probability.
+\end{proofsketch}
+
+
+
+\section{Federated Learning Adversaries}
+
+
+\subsection{Participant}
+\ddFunc Domain: Private data consisting of $n$ entries from $m$ participants.\\
+\ddFunc Range: The full trained model, some number of bitstrings from each participant determined by the training protocol used.\\
+Adversary's Input to the Function: $k$ entries.\\
+Adversary's Output from the Function: Oracle access to the trained model, some of the bitstrings from other participants determined by the training protocol used.\\
+
+\subsection{Training Server}
+\ddFunc Domain: Private data consisting of $n$ entries from $m$ participants.\\
+\ddFunc Range: Some number of bitstrings from each participant determined by the training protocol used.\\
+Adversary's Input to the Function: any number of additional entries from fake participants.\\
+Adversary's Output from the Function: At least one bitstrings from each participant determined by the training protocol used.\\
+
+\subsection{Cross-Silo Server}
+\ddFunc Domain: Private data consisting of $n$ entries from $m$ servers.\\
+\ddFunc Range: The full trained model, some number of bitstrings from each server determined by the training protocol used.\\
+Adversary's Input to the Function: $k$ entries.\\
+Adversary's Output from the Function: The full trained model, some of the bitstrings from other servers determined by the training protocol used.\\
+
+\subsection{Model User}
+\ddFunc Domain: Private data consisting of $n$ entries from $m$ participants.\\
+\ddFunc Range: The full trained model.\\
+Adversary's Input to the Function: None.\\
+Adversary's Output from the Function: Oracle access to the trained model.\\
+
+
+Missing:\\
+Denial of Service adversary?\\
+categories
+passive vs active
+
+\end{document}
